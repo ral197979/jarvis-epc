@@ -15,7 +15,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import { useAppStore }                          from '../modules/store/appSlice'
-import { isUserRole }                           from '../config/capabilities'
+import { sessionFromLoginResponse }             from './loginSession'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -91,16 +91,18 @@ export function LoginScreen({ onSuccess, gatewayMode, backendUrl = '' }: LoginSc
         // decision, so only a value the registry recognises may be stored. An
         // unexpected server value is left undefined, which fails closed (an
         // absent role grants nothing) rather than being persisted as an opaque
-        // string nobody can reason about.
-        const serverRole = data.user?.role
+        // string nobody can reason about. sessionFromLoginResponse applies that
+        // rule; api/__tests__/loginResponseContract.test.ts pins it to the
+        // body the real server handler sends.
+        const session = sessionFromLoginResponse(data)
         setAuth({
           isAuthenticated: true,
-          userId:    data.user?.id,
-          tenantId:  data.user?.tenant_id,
-          role:      isUserRole(serverRole) ? serverRole : undefined,
+          userId:    session.userId,
+          tenantId:  session.tenantId,
+          role:      session.role,
           loginAt:   new Date().toISOString(),
         })
-        addToast(`Welcome back, ${data.user?.name ?? email}`, 'success')
+        addToast(`Welcome back, ${session.name ?? email}`, 'success')
         onSuccess?.()
       } else {
         setAttempts(a => a + 1)
