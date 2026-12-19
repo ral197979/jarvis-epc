@@ -163,7 +163,7 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
 | **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
-| **G4** | **High** | Open | Staging deploy workflow cannot run: GitHub secrets `FLY_API_TOKEN` and `STAGING_DATABASE_URL_APP` are absent, **and** its blocking `npm audit --audit-level=high` step fails — 14 high + 3 critical advisories on `main`'s lockfile as of 2026-12-19, all with fixes available. | The documented automated recovery path is inoperable. RTO depends on manual operator action. See [§5.2](#52-g4-remaining-work). |
+| **G4** | **High** | **Partly closed** | Staging deploy workflow cannot run: GitHub secrets `FLY_API_TOKEN` and `STAGING_DATABASE_URL_APP` are absent. Its blocking `npm audit --audit-level=high` step **passes** since PR #31 (2026-12-19; was 14 high + 3 critical). | The documented automated recovery path is inoperable until the owner sets the two secrets; see [§5.2](#52-g4-remaining-work). RTO depends on manual operator action. |
 | **G5** | Medium | **CLOSED 2026-08-30** | ~~Neon `production` branch has `protected = false`.~~ Now `protected = true`. | Accidental branch deletion is prevented. |
 | **G6** | Medium | Single machine, single region (`iad`), `min_machines_running = 1`. | No redundancy. Machine or region loss is full downtime until redeploy. |
 | **G7** | Medium | `JWT_SECRET` exists only as a Fly secret, with no documented escrow. | If lost with the app, it cannot be restored; all issued tokens become invalid, forcing global re-authentication. |
@@ -202,15 +202,15 @@ the cutover will still reference missing objects.
 
 ### 5.2 G4 remaining work
 
-Two things block the staging deploy workflow. First, its `npm audit --audit-level=high`
-step fails (14 high + 3 critical on `main` as of 2026-12-19; all have fixes available).
-Second, two GitHub repository secrets are unset, and setting them is an owner action — they
-are credentials and must not be handled on the owner's behalf:
+The workflow's `npm audit --audit-level=high` step passes since PR #31 (a lockfile-only
+`npm audit fix`, 2026-12-19). What still blocks it is two GitHub repository secrets, and
+setting them is an owner action — they are credentials and must not be handled on the
+owner's behalf:
 
 - `FLY_API_TOKEN` — a Fly deploy token scoped to `denver-epc-staging`
 - `STAGING_DATABASE_URL_APP` — the app-role connection URI for the staging database
 
-Until the audit step passes and both secrets exist, `.github/workflows/fly-staging-deploy.yml` cannot run and recovery remains
+Until both secrets exist, `.github/workflows/fly-staging-deploy.yml` cannot run and recovery remains
 a manual `flyctl` operation.
 
 ### Assessment against the owner targets
