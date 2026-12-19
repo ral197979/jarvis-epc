@@ -20,6 +20,8 @@
 ## 1. Measured inventory
 
 All values verified 2026-08-29 via `flyctl` and `neonctl` against the live accounts.
+Re-read 2026-12-19: Neon retention and branch protection, the `denver-epc` secret names and
+volumes, and GitHub repository secrets.
 
 ### 1.1 Database — Neon
 
@@ -28,10 +30,10 @@ All values verified 2026-08-29 via `flyctl` and `neonctl` against the live accou
 | Project | `denver-epc` (`spring-sea-58425774`) |
 | Region | `aws-us-east-1` |
 | Postgres | 18 |
-| Branch | `production` (`br-royal-grass-ate3vv3y`), default, **`protected = false`** |
+| Branch | `production` (`br-royal-grass-ate3vv3y`), default, `protected = true` — set 2026-08-30, G5; re-verified 2026-12-19 |
 | Compute endpoint | `ep-aged-sky-atjki217`, read-write, active, autoscale 0.25–8 CU |
 | Logical size | ~47 MB |
-| **History retention (PITR window)** | **6 hours** (`history_retention_seconds = 21600`) |
+| **History retention (PITR window)** | **7 days** (`history_retention_seconds = 604800`) — raised from 6h on 2026-08-30, G2; re-verified 2026-12-19 |
 | Org plan | `launch` — supports up to **7 days** retention |
 | Logical backup (`pg_dump`) | **none — no backup tooling exists anywhere in the repo** |
 
@@ -76,8 +78,9 @@ mounted and none exists**, so this path is ephemeral container storage.
 Document *metadata* rows are written to Postgres (`api/routes/files.ts:169`) and **do**
 survive a database restore. The *file bytes* do not. See [G1](#5-gap-register).
 
-`api/files/storage.ts` already implements an `s3` backend (S3 / MinIO / Tigris / R2), so
-closing this gap is configuration, not new code.
+`api/files/storage.ts` implements an `s3` backend (S3 / MinIO / Tigris / R2). It accepts the
+variable names Fly's Tigris provisioning sets and the server refuses to boot when that backend
+is misconfigured, so closing this gap is now a configuration step — see [§5.1](#51-g1-remaining-work).
 
 ### 1.5 External dependencies
 
@@ -93,7 +96,7 @@ critical path for restoring service.
 > `production` branch is untouched. Never run a destructive in-place restore on production.
 
 1. **Fix the recovery point.** Identify the last-known-good timestamp (UTC). It must be
-   within the retention window — currently **6 hours**.
+   within the retention window — currently **7 days**.
 
    ```
    neonctl branches list --project-id spring-sea-58425774
@@ -154,22 +157,67 @@ Stated plainly, because the gap is invisible from the database side:
 
 Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 
-| # | Severity | Gap | Effect on target |
-|---|---|---|---|
-| **G1** | **Critical** | Uploads on ephemeral storage: `STORAGE_BACKEND=local`, no volume, no backup. DB retains dangling metadata rows. | **RPO ≤1h cannot be met for file data.** Loss is unbounded — everything since the machine started. |
-| **G2** | **High** | PITR window is 6h while the `launch` plan allows 7d. No logical backup exists. | Corruption found >6h after the fact has **no recovery point at all**. |
-| **G3** | **High** | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
-| **G4** | **High** | Staging deploy workflow cannot run: no GitHub secrets (`FLY_API_TOKEN`, `STAGING_DATABASE_URL_APP` absent). Its blocking `npm audit --audit-level=high` step **passes** as of 2026-12-19 (was 14 high + 3 critical; fixed by a lockfile-only update). Setting the two secrets is an owner action. | The documented automated recovery path is inoperable until the secrets exist. RTO depends on manual operator action. |
-| **G5** | Medium | Neon `production` branch has `protected = false`. | Accidental deletion is possible and would exceed every target. |
+| # | Severity | Status | Gap | Effect on target |
+|---|---|---|---|---|
+| **G1** | **Critical** | **Partly closed** | Uploads on ephemeral storage: `STORAGE_BACKEND=local`, no volume, no backup. DB retains dangling metadata rows. | **RPO ≤1h still not met for file data** until a bucket is provisioned and production is switched to it. Code is ready; see [§5.1](#51-g1-remaining-work). |
+| **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
+| **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
+| **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
+| **G4** | **High** | **Partly closed** | Staging deploy workflow cannot run: GitHub secrets `FLY_API_TOKEN` and `STAGING_DATABASE_URL_APP` are absent. Its blocking `npm audit --audit-level=high` step **passes** since PR #31 (2026-12-19; was 14 high + 3 critical). | The documented automated recovery path is inoperable until the owner sets the two secrets; see [§5.2](#52-g4-remaining-work). RTO depends on manual operator action. |
+| **G5** | Medium | **CLOSED 2026-08-30** | ~~Neon `production` branch has `protected = false`.~~ Now `protected = true`. | Accidental branch deletion is prevented. |
 | **G6** | Medium | Single machine, single region (`iad`), `min_machines_running = 1`. | No redundancy. Machine or region loss is full downtime until redeploy. |
 | **G7** | Medium | `JWT_SECRET` exists only as a Fly secret, with no documented escrow. | If lost with the app, it cannot be restored; all issued tokens become invalid, forcing global re-authentication. |
 | **G8** | Low | Production image dates from 2026-07-02; recovery rebuilds from source. | The rebuild path is unproven against the current `main`. |
 
+
+### 5.1 G1 remaining work
+
+The application side is done and tested: `api/files/storage.ts` accepts the variable names
+`fly storage create` actually sets (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`), refuses to start
+when `STORAGE_BACKEND=s3` is half-configured, and rejects an unrecognised `STORAGE_BACKEND`
+instead of silently falling back to ephemeral local disk. `start()` in `api/server.ts`
+resolves the backend before it connects to Postgres, so either error stops the boot rather
+than surfacing on the first upload.
+
+What remains requires owner authorisation, because it provisions a paid service and
+restarts production:
+
+1. `flyctl storage create --app denver-epc` — provisions a Tigris bucket and sets
+   `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as
+   Fly secrets on the app. Confirm with `flyctl secrets list --app denver-epc`.
+2. `flyctl secrets set --app denver-epc STORAGE_BACKEND=s3 AWS_REGION=auto` — flips the
+   backend. Fly secrets take precedence over the `STORAGE_BACKEND = "local"` in `fly.toml`'s
+   `[env]`, so `fly.toml` does not need to change for this. Setting secrets restarts the
+   machine.
+3. Confirm the boot log shows `[factory] Using s3 backend`, then `GET /api/v1/health`, then
+   one upload/download round trip.
+
+**If the boot fails**, the log names every missing variable. There is a single machine (G6),
+so a refused boot is downtime: roll back with
+`flyctl secrets unset --app denver-epc STORAGE_BACKEND` while the cause is fixed.
+
+Existing files are **not** migrated, because there are none to migrate: they were on
+ephemeral storage and did not survive previous restarts. Document metadata rows predating
+the cutover will still reference missing objects.
+
+### 5.2 G4 remaining work
+
+The workflow's `npm audit --audit-level=high` step passes since PR #31 (a lockfile-only
+`npm audit fix`, 2026-12-19). What still blocks it is two GitHub repository secrets, and
+setting them is an owner action — they are credentials and must not be handled on the
+owner's behalf:
+
+- `FLY_API_TOKEN` — a Fly deploy token scoped to `denver-epc-staging`
+- `STAGING_DATABASE_URL_APP` — the app-role connection URI for the staging database
+
+Until both secrets exist, `.github/workflows/fly-staging-deploy.yml` cannot run and recovery remains
+a manual `flyctl` operation.
+
 ### Assessment against the owner targets
 
 - **RPO ≤ 1 hour — met for the database, not met overall.** Neon PITR gives near-zero RPO
-  for Postgres *if* recovery begins within the 6h window. It is **not met for uploaded
-  files**, which have no backup of any kind (G1).
+  for Postgres *if* recovery begins within the retention window, now **7 days** (G2). It is
+  **still not met for uploaded files** until G1's provisioning step is authorised.
 - **RTO ≤ 4 hours — unproven, and currently at risk.** The automated path cannot execute
   (G4) and no drill has measured the manual path (G3). Reporting it as met would be false.
 
