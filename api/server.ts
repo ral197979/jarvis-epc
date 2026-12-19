@@ -60,6 +60,7 @@ import {
   vendorsRouter, purchaseOrdersRouter, rfisRouter, submittalsRouter,
 } from './routes/procurement'
 import filesRouter from './routes/files'
+import { getStorage } from './files/storage'
 import {
   integrationsRouter, webhooksRouter, syncJobsRouter,
 } from './routes/integrations'
@@ -707,6 +708,13 @@ async function start(): Promise<void> {
 
   // Phase 1: Initialize error tracking (Sentry if SENTRY_DSN set, Pino otherwise)
   await initErrorTracking()
+
+  // DR gap G1: resolve the storage backend before anything else. getStorage()
+  // is otherwise lazy, so a typo'd STORAGE_BACKEND or a half-configured s3
+  // backend would only surface on the first upload — after the deploy had
+  // already been judged healthy. Throwing here fails the boot instead.
+  log.info('[startup] Resolving file storage backend...')
+  getStorage()
 
   log.info('[startup] Connecting to PostgreSQL...')
   await initPool()

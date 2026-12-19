@@ -280,21 +280,42 @@ class S3Storage implements IStorage {
   private _bucket: string
 
   constructor() {
-    this._bucket = process.env['S3_BUCKET'] ?? 'denver-engineering'
+    // `fly storage create` provisions Tigris and sets BUCKET_NAME /
+    // AWS_ENDPOINT_URL_S3. Accept those names alongside the S3_* ones, so a
+    // correctly-provisioned bucket is never silently ignored. `||`, not `??`:
+    // docker-compose passes S3_BUCKET through as an empty string when unset,
+    // and an empty name must not shadow BUCKET_NAME.
+    this._bucket = process.env['S3_BUCKET'] || process.env['BUCKET_NAME'] || ''
     this._init()
   }
 
   private _init(): void {
+    // Fail at boot, not at first upload. A half-configured s3 backend that
+    // constructs fine and throws later is indistinguishable, from the outside,
+    // from the ephemeral-local-disk data loss this backend exists to prevent
+    // (DR gap G1).
+    const endpoint = process.env['S3_ENDPOINT'] || process.env['AWS_ENDPOINT_URL_S3'] || undefined
+    const missing: string[] = []
+    if (!this._bucket)                         missing.push('S3_BUCKET (or BUCKET_NAME)')
+    if (!process.env['AWS_ACCESS_KEY_ID'])     missing.push('AWS_ACCESS_KEY_ID')
+    if (!process.env['AWS_SECRET_ACCESS_KEY']) missing.push('AWS_SECRET_ACCESS_KEY')
+    if (missing.length) {
+      throw new Error(
+        `STORAGE_BACKEND=s3 but required configuration is missing: ${missing.join(', ')}. ` +
+        'Refusing to start: falling back to local disk would silently make uploads ephemeral.',
+      )
+    }
+
     try {
-       
+
       const { S3Client } = require('@aws-sdk/client-s3')
       this._client = new S3Client({
         region:   process.env['AWS_REGION'] ?? 'us-east-1',
-        endpoint: process.env['S3_ENDPOINT'],  // for MinIO / R2 / Tigris
-        credentials: process.env['AWS_ACCESS_KEY_ID'] ? {
+        endpoint,  // MinIO / R2 / Tigris; unset means real AWS S3
+        credentials: {
           accessKeyId:     process.env['AWS_ACCESS_KEY_ID']!,
           secretAccessKey: process.env['AWS_SECRET_ACCESS_KEY']!,
-        } : undefined,
+        },
         forcePathStyle: Boolean(process.env['S3_FORCE_PATH_STYLE']),
       })
       slog('INFO', 'storage', '[s3] Client initialized', { bucket: this._bucket })
@@ -416,7 +437,13 @@ let _storage: IStorage | null = null
 
 export function getStorage(): IStorage {
   if (!_storage) {
-    const backend = process.env['STORAGE_BACKEND'] ?? 'local'
+    const backend = (process.env['STORAGE_BACKEND'] ?? 'local').trim().toLowerCase()
+    if (backend !== 'local' && backend !== 's3') {
+      // Anything unrecognised previously fell through to local disk, so a typo
+      // in production config would silently reintroduce ephemeral storage —
+      // the exact failure this setting exists to avoid.
+      throw new Error(`Unknown STORAGE_BACKEND '${backend}'. Expected 'local' or 's3'.`)
+    }
     _storage = backend === 's3' ? new S3Storage() : new LocalStorage()
     slog('INFO', 'storage', `[factory] Using ${backend} backend`)
   }
