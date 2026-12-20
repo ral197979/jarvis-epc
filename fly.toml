@@ -12,7 +12,10 @@ primary_region = "iad"   # US East (Virginia) — near Neon us-east
 [env]
   NODE_ENV = "production"
   PORT = "3001"
-  DB_SSL = "true"            # Neon requires TLS
+  # DB_SSL intentionally unset (DR G16). The Neon URI already carries
+  # sslmode=require, and pool.ts:61 maps DB_SSL=true to
+  # { rejectUnauthorized: false }, which DISABLES certificate verification.
+  # Neon refuses plaintext outright, so TLS is enforced without this.
   LOG_LEVEL = "info"
   STORAGE_BACKEND = "s3"     # Tigris bucket denver-epc-uploads (DR G1)
   # Federation feature flags OFF (v2.0.1 ships dormant — no runtime change)
