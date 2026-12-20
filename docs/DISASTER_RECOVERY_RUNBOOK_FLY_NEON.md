@@ -180,7 +180,8 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 |---|---|---|---|---|
 | **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
 | **G10** | **Critical** | Open | **Neon honoured no requested recovery point** in drill 1 — targets from 2 minutes to 48 hours old, and an explicit LSN, all resolved forward to ≈current state. May be an artifact of an empty/idle database; unresolved either way. | **Recovery from logical corruption or accidental deletion is currently not possible.** RPO ≤1h is unvalidated and, for that scenario, effectively unbounded. |
-| **G11** | **High** | Open | Production is **8 migrations behind `main`** (82 applied vs 90 files). `api/server.ts:722` runs migrations at boot, so a recovery deploy **auto-applies them** — as it did during drill 1. | Recovery is not a restore to the prior state; it is a restore *plus* an unrehearsed forward schema migration, executed automatically before the app serves traffic. |
+| **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
+| **G12** | Medium | Open | Running migrations by hand needs two undocumented environment conditions: `DB_SSL=true` (else `api/db/pool.ts:61` omits TLS and Neon drops the connection) and a **pre-warmed Neon compute** (`pool.ts:79` sets `connectionTimeoutMillis: 5_000`, shorter than an autosuspended cold start). Both failed silently as "connection timeout" before the first successful run. | A first-time operator loses minutes to a misleading error during an incident. Cheap to fix — raise the timeout or add a retry — but not fixed. |
 | **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
@@ -366,6 +367,29 @@ should be made in either direction about PITR precision under load. See [G10](#5
   RTO for a populated system.
 - No DNS cutover, no credential-escrow retrieval, and a skilled operator was present
   throughout. None of those costs are in the 133 s.
+
+#### Follow-up — pending migrations applied to production, 2026-12-20
+
+G11 was closed the same day, deliberately and outside an incident rather than being left to
+fire during a recovery.
+
+- **Backup first.** `pg_dump --format=custom` to
+  `~/Backups/denver-prod-db/denver-prod-pre-migrations-083-090-2026-12-20.dump` (967 KB),
+  integrity-verified with `pg_restore --list` — 2,357 TOC entries, 474 tables. This was the
+  only available rollback path, because [G10](#5-gap-register) means PITR cannot be relied on
+  and [G2b](#5-gap-register) means no routine logical backup exists.
+- **Applied** migrations 083–090 via the project's own runner (`npm run db:migrate`), which
+  wraps each migration in its own transaction and aborts on the first failure
+  (`api/db/migrate.ts:69-85`). All 8 applied in ~11 s.
+- **Verified**: `schema_migrations` 82 → **90/90** with no orphans; tables 232 → **241**; all
+  six new tables present; `connector_type` now carries the `billbox` label; **every new table
+  has `relrowsecurity = true`** (227 RLS-enabled tables, none of the new ones missing it);
+  production healthy on `"storage":"s3"`; no error lines in the app log; machine not restarted.
+- **Risk was low in a way that will not repeat.** The 8 migrations are additive — the `DROP`
+  statements are `IF EXISTS` trigger/policy recreations on tables the same migration creates —
+  and the single data mutation (085's backfill of `notifications`) touched **0 rows** because
+  the table is empty. On a populated database the same change would need its own rehearsal.
+- Two undocumented prerequisites surfaced and are filed as [G12](#5-gap-register).
 
 #### Teardown
 
