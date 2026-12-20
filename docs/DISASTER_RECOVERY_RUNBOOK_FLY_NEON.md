@@ -179,6 +179,8 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | # | Severity | Status | Gap | Effect on target |
 |---|---|---|---|---|
 | **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
+| **G10** | **Critical** | Open | **Neon honoured no requested recovery point** in drill 1 — targets from 2 minutes to 48 hours old, and an explicit LSN, all resolved forward to ≈current state. May be an artifact of an empty/idle database; unresolved either way. | **Recovery from logical corruption or accidental deletion is currently not possible.** RPO ≤1h is unvalidated and, for that scenario, effectively unbounded. |
+| **G11** | **High** | Open | Production is **8 migrations behind `main`** (82 applied vs 90 files). `api/server.ts:722` runs migrations at boot, so a recovery deploy **auto-applies them** — as it did during drill 1. | Recovery is not a restore to the prior state; it is a restore *plus* an unrehearsed forward schema migration, executed automatically before the app serves traffic. |
 | **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
@@ -250,8 +252,10 @@ a manual `flyctl` operation.
 
 ### Assessment against the owner targets
 
-- **RPO ≤ 1 hour — met for the database, not met overall.** Neon PITR gives near-zero RPO
-  for Postgres *if* recovery begins within the retention window, now **7 days** (G2). It is
+- **RPO ≤ 1 hour — NOT VALIDATED, and contradicted for the corruption scenario.** Drill 1
+  (2026-12-20) found that Neon honoured no requested recovery point at all, so PITR cannot
+  currently restore to a chosen earlier state (G10). Retention is 7 days (G2) but that window
+  proved unreachable. It is
   **no longer unbounded for uploaded files** now that G1 is closed, but file-plus-database
   recovery to a *single* point in time is still unproven (G9).
 - **RTO ≤ 4 hours — unproven, and currently at risk.** The automated path cannot execute
@@ -277,10 +281,94 @@ To be executed against **staging only**. No production destructive restore.
 
 ## 7. Measured results
 
-*Not yet run.* This section stays empty until the drill executes. It must record measured
-RPO, measured RTO, the date, the operator, every manual prerequisite, and every step that
-failed or needed improvisation.
+### Drill 1 — 2026-12-20
 
 | Drill date | Measured RPO | Measured RTO | Result | Notes |
 |---|---|---|---|---|
-| — | — | — | not yet run | — |
+| 2026-12-20 | **not measurable — see below** | **133 s** (app recovery) | **PARTIAL — RTO met, RPO unproven** | Non-destructive. Production never written to. All resources torn down. |
+
+**Scope.** Executed per [§6](#6-drill-protocol) against a Neon recovery branch and a
+throwaway `denver-epc-staging` Fly app. No production destructive restore; the only
+production operations were branch creation (which does not modify the parent) and read-only
+`SELECT`s. Total external spend: **well under $1** against a $5 ceiling.
+
+#### Timeline
+
+| Mark | Time (UTC) | Elapsed |
+|---|---|---|
+| `T0` drill start | 09:42:28 | — |
+| Recovery branch ready | 09:42:30 | +2 s |
+| `TA` application recovery begins | 09:48:12 | +5 m 44 s |
+| `T1` first healthy response | 09:50:25 | +7 m 57 s |
+
+**Measured RTO = T1 − TA = 133 s (2 m 13 s)**, against a 4-hour target — 14,267 s of
+headroom. Total drill wall-clock was 7 m 57 s, the difference being the RPO investigation.
+
+#### Measured RPO — the target could not be validated
+
+**Neon did not honour a single requested recovery point.** Four attempts, all on a project
+with `history_retention_seconds = 604800` (7 days):
+
+| Requested restore point | Point Neon actually used | Drift |
+|---|---|---|
+| `09:40:28Z` (2 min before T0) | `09:42:25Z` | +117 s |
+| `09:44:53Z` (between two marker rows) | `09:45:14Z` — exactly the later marker | +21 s |
+| explicit `--parent-lsn 0/C15F000` | `0/C163F40` — past the later marker | forward |
+| **6 hours ago** | `09:46:57Z` (≈ now) | **+6 h** |
+| **48 hours ago** | `09:46:57Z` (≈ now) — *same LSN as the 6 h request* | **+48 h** |
+
+Every target, whether seconds or two days old, and whether expressed as a timestamp or an
+explicit LSN, resolved forward to approximately the current state.
+
+A marker test confirmed the consequence directly: rows `M1-before` (09:44:48) and
+`M2-after` (09:45:14) were written to the recovery branch, and a branch requested *between*
+them returned **both**.
+
+**What this means.** Snapping *forward* loses no data, so this is not data loss — but it
+makes PITR useless for the scenario PITR exists to cover. You cannot restore to a point
+*before* a bad write, because the restore lands on or after it. Against logical corruption or
+accidental deletion, recovery is **currently not possible at all**, and in that sense the RPO
+is unbounded rather than ≤1 hour. Durability against infrastructure loss is unaffected.
+
+**Honest limitation of this measurement.** The production database is **empty** — 0 tenants,
+0 users, 0 documents, 0 audit rows — and has had no meaningful write traffic. Neon builds
+restore points from WAL, so an idle database may simply have no intermediate points to offer.
+This result may therefore be an artifact of an empty database rather than a standing Neon
+limitation. **It must be re-drilled once Denver holds real data**, and until then no claim
+should be made in either direction about PITR precision under load. See [G10](#5-gap-register).
+
+#### Manual prerequisites discovered
+
+1. **`DATABASE_URL_APP` is boot-critical.** `fly.staging.toml` sets `NODE_ENV = "production"`,
+   and `api/db/pool.ts:51` calls `process.exit(1)` when `DATABASE_URL_APP` is absent under that
+   setting. A recovery needs **two** Neon roles — owner (`neondb_owner`) and non-owner
+   (`jarvis_app`) — not one connection string.
+2. **`JWT_SECRET` had to be invented.** There is no escrow ([G7](#5-gap-register)), so the drill
+   generated a fresh one. In a real recovery this invalidates every existing session — a
+   user-visible consequence that is not currently written into any incident comms.
+3. **Fly provisioned 2 machines, not 1**, despite `min_machines_running = 0`, because
+   high-availability is the deploy default. Teardown must account for both.
+4. **The staging app did not exist** and had to be created during the drill
+   ([G3](#5-gap-register)). The automated workflow remains unusable
+   ([G4](#5-gap-register)); the manual `flyctl deploy` path is what was actually exercised
+   and it worked.
+5. Credentials never entered command text: connection strings were written to mode-600 files
+   and piped via `flyctl secrets import` / `run_with_env.py`, then shredded at teardown.
+
+#### What the drill did *not* cover
+
+- **Object storage recovery was not exercised at all.** `fly.staging.toml` pins
+  `STORAGE_BACKEND = "local"`, so the Tigris path closed in G1 was never touched and
+  [G9](#5-gap-register) — the absence of a common DB/object recovery point — remains entirely
+  unmeasured.
+- **No data was restored, because there is none.** RTO of 133 s reflects an empty database.
+  Restoring real volume will take longer, and that figure must not be quoted as a validated
+  RTO for a populated system.
+- No DNS cutover, no credential-escrow retrieval, and a skilled operator was present
+  throughout. None of those costs are in the 133 s.
+
+#### Teardown
+
+Staging Fly app destroyed (both machines); all five drill branches deleted; credential files
+shredded. Verified afterwards: production healthy on `"storage":"s3"`, `production` branch
+still `protected` and `default`, no drill resources remaining.
