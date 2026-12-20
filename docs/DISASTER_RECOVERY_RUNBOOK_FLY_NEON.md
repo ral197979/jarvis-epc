@@ -655,15 +655,53 @@ be recovered. **It can.** Production was never a target; both test buckets were 
   `flyctl storage create` has **no flag for this** — it must be an S3 `CreateBucket` call
   carrying `X-Tigris-Enable-Snapshot: true`.
 
-#### Remediation procedure (tested, NOT applied)
+#### Step 0 — try the dashboard first (owner action)
 
-1. Create the replacement bucket via the S3 API with `X-Tigris-Enable-Snapshot: true`.
-   `flyctl storage create` cannot do it.
-2. Confirm `GetBucketVersioning` returns `Enabled` **before** repointing anything.
-3. Set `BUCKET_NAME` (and the new key pair) on `denver-epc`; deploying restarts the machine.
-4. Re-run the [§5.1](#51-g1-closure-evidence) round-trip against the new bucket.
-5. Record the new key pair in escrow **at creation** — it is shown once and cannot be read back
-   ([G7](#5-gap-register)).
+`denver-epc-uploads` has **no lifecycle or TTL rules** (verified 2026-12-20:
+`GetBucketLifecycleConfiguration` → `NoSuchLifecycleConfiguration`), which is the precondition
+Tigris states for converting a bucket. So the bucket **is eligible** for the dashboard path, if
+that path exists.
+
+**Tigris dashboard → `denver-epc-uploads` → Bucket Settings → Storage Settings → Regular /
+Snapshot.** If that control is present, converting in place fixes G9 with no bucket swap, no
+new key pair, no secret change and no downtime.
+
+Tigris's docs say this works; **Fly's docs say snapshots "cannot be turned on later".** The API
+path is definitively refused (`PutBucketVersioning` → 501, above), but the dashboard is
+**untested** — do not assume either way. Verify afterwards with `GetBucketVersioning` (expect
+`Enabled`) and a delete/recover-by-`VersionId` check.
+
+#### Remediation procedure — fallback if the dashboard cannot convert
+
+Division of labour agreed with the owner 2026-12-21: **the owner creates the bucket and sets
+the secrets; Claude deploys and verifies.** This keeps the new key pair out of Claude's context
+entirely and closes [G7](#5-gap-register) for the new bucket in the same sitting.
+
+**Owner steps**
+
+1. Create the replacement bucket **with snapshots enabled**.
+   > ⚠️ **`flyctl storage create` cannot do this** — it produces a *regular* bucket
+   > (verified: `GetBucketVersioning` → `unset`). Use the Tigris dashboard's snapshot option,
+   > or an S3 `CreateBucket` call carrying `X-Tigris-Enable-Snapshot: true`.
+2. **Store the key pair in a password manager before leaving the page.** Tigris shows it once
+   and `flyctl secrets` has no command that reads a value back.
+3. Set the five values on `denver-epc` from a git-ignored file, so no secret enters shell
+   history or a Claude permission entry:
+   ```
+   flyctl secrets import --app denver-epc < <path-to-ignored-env-file>
+   ```
+   The file holds `BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+   `AWS_ENDPOINT_URL_S3`, `AWS_REGION` — and **nothing else**, or an unrelated secret will be
+   overwritten. (`DATABASE_URL` was nearly clobbered this way on 2026-12-20.)
+4. Tell Claude the **bucket name only**.
+
+**Claude steps**
+
+5. Confirm `GetBucketVersioning` returns `Enabled` **before** anything is repointed.
+6. Deploy (`flyctl deploy --config fly.toml --app denver-epc`) — a brief single-machine outage.
+7. Re-run the [§5.1](#51-g1-closure-evidence) round-trip, plus a delete/recover-by-`VersionId`
+   check, against the new bucket.
+8. Record the result here and close G9.
 
 **Do this while the bucket is empty.** There are 0 objects today, so there is nothing to
 migrate; every object written from now on makes the swap harder.
