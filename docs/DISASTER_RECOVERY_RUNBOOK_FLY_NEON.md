@@ -179,7 +179,8 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | # | Severity | Status | Gap | Effect on target |
 |---|---|---|---|---|
 | **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
-| **G10** | **Critical** | Open | **Neon honoured no requested recovery point** in drill 1 — targets from 2 minutes to 48 hours old, and an explicit LSN, all resolved forward to ≈current state. May be an artifact of an empty/idle database; unresolved either way. | **Recovery from logical corruption or accidental deletion is currently not possible.** RPO ≤1h is unvalidated and, for that scenario, effectively unbounded. |
+| **G10** | ~~Critical~~ | **WITHDRAWN 2026-12-20 — operator error, not a defect** | Drill 1 passed `--parent-timestamp` / `--parent-lsn`, **which neonctl 3.1.1 does not accept**. The unknown flags were silently ignored and every branch was cut from HEAD, which is why a 6-hour and a 48-hour request returned the *identical* LSN. Re-tested with the documented syntax: **PITR is precise and excludes later writes.** See [§7.2](#72-g10-re-tested-and-withdrawn). | None. The original conclusion was wrong and is retracted. |
+| **G13** | **High** | Open | The runbook's own recovery commands were **never executed before being published** — drill 1 ran flags that do not exist and the failure was misread as a platform defect, producing a Critical gap that was not real. | A runbook whose commands are untested is itself a recovery risk. Every command in [§2](#2-recovery-procedure--database) and [§3](#3-recovery-procedure--application) needs executing once against a scratch branch. |
 | **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
 | **G12** | Medium | Open | Running migrations by hand needs two undocumented environment conditions: `DB_SSL=true` (else `api/db/pool.ts:61` omits TLS and Neon drops the connection) and a **pre-warmed Neon compute** (`pool.ts:79` sets `connectionTimeoutMillis: 5_000`, shorter than an autosuspended cold start). Both failed silently as "connection timeout" before the first successful run. | A first-time operator loses minutes to a misleading error during an incident. Cheap to fix — raise the timeout or add a retry — but not fixed. |
 | **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
@@ -390,6 +391,61 @@ fire during a recovery.
   and the single data mutation (085's backfill of `notifications`) touched **0 rows** because
   the table is empty. On a populated database the same change would need its own rehearsal.
 - Two undocumented prerequisites surfaced and are filed as [G12](#5-gap-register).
+
+### 7.2 G10 re-tested and withdrawn
+
+**G10 was my error, not Neon's.** Drill 1 concluded that Neon honoured no requested recovery
+point. That conclusion is retracted.
+
+**Root cause.** The drill issued `neonctl branches create --parent <branch-id>
+--parent-timestamp <ts>`. **neonctl 3.1.1 has no `--parent-timestamp` or `--parent-lsn`
+flag** — `neonctl branches create --help` lists only `--parent`, documented as "Parent branch
+name or id or timestamp or LSN". The unrecognised flags were accepted silently and ignored, so
+every branch was cut from the parent's HEAD. That explains the one result that should have
+tipped me off at the time: a 6-hour request and a 48-hour request returned the **identical**
+LSN. A platform that was snapping to WAL boundaries would not do that; a parameter that was
+never read would.
+
+**Re-test with the documented syntax — timestamp honoured:**
+
+| Requested | Neon recorded | Drift |
+|---|---|---|
+| `2026-12-20T05:57:28Z` via `--parent <timestamp>` | `2026-12-20T05:57:02Z` | **−26 s (backward)** |
+
+Backward is the safe direction: you receive a point at or before the one you asked for, never
+after it.
+
+**Re-test at row level, via the documented restore path.** On a scratch branch, `M1` was
+written at 11:58:17 and `M2` at 11:58:59. Restoring to the 11:58:38 midpoint with
+`neonctl branches restore g10-marker '^self@2026-12-20T11:58:38Z' --preserve-under-name …`:
+
+| Branch | Rows | Labels |
+|---|---|---|
+| `g10-marker` after restore | 1 | **`M1` only — `M2` correctly excluded** |
+
+**Conclusion: Neon PITR works, to second-level precision, and does exclude writes made after
+the restore point.** Recovery from logical corruption or accidental deletion *is* possible.
+It is still not *rehearsed* end-to-end against real data, so RPO ≤1h remains unvalidated —
+but it is no longer contradicted.
+
+**Corrected commands for recovery.** Use one of:
+
+```bash
+# Branch from the default branch at a point in time
+neonctl branches create --project-id <id> --name <recovery> --parent '<ISO-8601 timestamp>'
+
+# Restore a branch in place, preserving the pre-restore state
+neonctl branches restore <branch> '^self@<ISO-8601 timestamp>' --preserve-under-name <backup>
+```
+
+Do **not** use `--parent-timestamp` or `--parent-lsn`; they are silently ignored.
+
+**Two further details worth knowing in an incident:**
+
+- `branches restore` onto itself **requires** `--preserve-under-name`, and errors without it.
+- The preserved pre-restore branch is created with **0 compute endpoints**, so it cannot be
+  connected to until a compute is added. To inspect what you rolled back *from*, create one
+  first.
 
 #### Teardown
 
