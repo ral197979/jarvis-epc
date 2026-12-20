@@ -221,7 +221,7 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
 | **G12** | ~~Medium~~ | **WITHDRAWN 2026-12-20 — both halves disproven** | I claimed migrations need `DB_SSL=true` and a pre-warmed compute. **Neither is true.** See [§7.3](#73-g13-runbook-commands-executed). `DB_SSL=true` is not only unnecessary, it sets `rejectUnauthorized: false` and **weakens** TLS. Cold starts connected 4/4 in 3–6 s. | None from the original claim. **But the two production migration failures of 2026-12-20 are now unexplained** — see G14. |
 | **G14** | Low | Open | Two `npm run db:migrate` attempts against production failed at `initPool` on 2026-12-20, and the cause is **not known**. The explanation originally recorded (G12) has been disproven. The same session saw unrelated transient `ETIMEDOUT`s from a reachable npm registry, so a network transient is plausible but **unproven**. Neither attempt applied anything. | Low: the operation is safe to retry and verifiably atomic. Recorded so the next occurrence is not misattributed again. |
-| **G9** | **High** | **MEASURED 2026-12-20 — worse than stated, but currently unexposed** | Not merely "no *common* recovery point" — **object storage has no recovery point at all.** `denver-epc-uploads` is a *regular* Tigris bucket: `GetBucketVersioning` returns unset, and per Tigris's own docs a snapshot-enabled bucket reports `Enabled`. Deletion was proven irreversible — see [§7.5](#75-g9-measured-2026-12-20). | **Zero exposure today: 0 objects in the bucket, 0 rows across `documents`/`document_versions`/`source_uploads`, 0 tenants.** The gap is entirely latent — and the bucket being empty makes *now* the cheapest moment to fix it. |
+| **G9** | **High** | **MEASURED + REMEDY TESTED 2026-12-20 — fix known, not applied** | `denver-epc-uploads` is a *regular* Tigris bucket with **no object history at all**; deletion was proven irreversible. A snapshot-enabled bucket **was built and proven to recover a deleted object by `VersionId`**, and `PutBucketVersioning` on an existing bucket returns **`NotImplemented` 501** — so the current bucket cannot be upgraded in place. See [§7.5](#75-g9-measured-2026-12-20) and [§7.6](#76-g9-remedy-tested-2026-12-20). | **Zero exposure today: 0 objects, 0 document rows, 0 tenants.** The remedy is a bucket swap that is **free while the bucket is empty** and gets more expensive with every object. Not applied — production storage change needs separate authorization. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
 | **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
@@ -629,6 +629,51 @@ were all found by executing rather than reading.
 The bucket holds **0 objects**. Creating a snapshot-enabled bucket and repointing
 `BUCKET_NAME` costs nothing to migrate right now, and the cost rises with every object written.
 **Not actioned** — changing production storage configuration is a separate authorization.
+
+### 7.6 G9 remedy tested, 2026-12-20
+
+Built a snapshot-enabled bucket on a throwaway and tested whether a deleted object can actually
+be recovered. **It can.** Production was never a target; both test buckets were destroyed.
+
+| Test | Result |
+|---|---|
+| `GetBucketVersioning` on a `flyctl storage create` bucket | **`unset`** — flyctl makes *regular* buckets |
+| `PutBucketVersioning{Enabled}` on that existing bucket | **`NotImplemented` (HTTP 501)** |
+| `CreateBucket` + header `X-Tigris-Enable-Snapshot: true` | **created** |
+| `GetBucketVersioning` on that bucket | **`Enabled`** |
+| Write → delete → plain `GetObject` | `NoSuchKey` |
+| `ListObjectVersions` after delete | **1 version, 1 delete marker** |
+| `GetObject` with that `VersionId` | **recovered — exact byte match** |
+
+#### What this resolves
+
+- **The doc conflict in [§7.5](#75-g9-measured-2026-12-20) is settled for the API path.** Fly's
+  page is right that snapshots cannot be turned on later: `PutBucketVersioning` is refused with
+  **501**. *(Tigris's claim that the **dashboard** can convert a bucket remains untested — I did
+  not try the dashboard, and it should not be assumed to work.)*
+- **Object recovery is achievable**, but only on a bucket created with the snapshot header.
+  `flyctl storage create` has **no flag for this** — it must be an S3 `CreateBucket` call
+  carrying `X-Tigris-Enable-Snapshot: true`.
+
+#### Remediation procedure (tested, NOT applied)
+
+1. Create the replacement bucket via the S3 API with `X-Tigris-Enable-Snapshot: true`.
+   `flyctl storage create` cannot do it.
+2. Confirm `GetBucketVersioning` returns `Enabled` **before** repointing anything.
+3. Set `BUCKET_NAME` (and the new key pair) on `denver-epc`; deploying restarts the machine.
+4. Re-run the [§5.1](#51-g1-closure-evidence) round-trip against the new bucket.
+5. Record the new key pair in escrow **at creation** — it is shown once and cannot be read back
+   ([G7](#5-gap-register)).
+
+**Do this while the bucket is empty.** There are 0 objects today, so there is nothing to
+migrate; every object written from now on makes the swap harder.
+
+#### G9 remedy teardown
+
+Test buckets purged (including versions and delete markers) and deleted; `flyctl storage list`
+shows no remnant. Production verified unchanged: `denver-epc-uploads` present,
+`AWS_SECRET_ACCESS_KEY` still `84ad96f2ebae407d`, `BUCKET_NAME` still `f60be57302cee660`, health
+`ok`. Credential files shredded. Spend: negligible — two empty buckets, minutes.
 
 #### Teardown
 
