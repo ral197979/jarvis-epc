@@ -71,12 +71,20 @@ GitHub repository secrets: **none configured** (`gh secret list` returns empty).
 
 ### 1.4 Object storage
 
-`STORAGE_BACKEND = "local"`. `api/files/storage.ts:145` writes uploads to
-`STORAGE_LOCAL_DIR`, defaulting to `./uploads` inside the container. **No Fly volume is
-mounted and none exists**, so this path is ephemeral container storage.
+`STORAGE_BACKEND = "s3"` since 2026-12-20 (G1 closed). Uploads go to the **Tigris** bucket
+`denver-epc-uploads` at `https://fly.storage.tigris.dev`, region `auto`, **private** (not
+created with `--public`). Credentials are Fly secrets on `denver-epc`:
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`,
+`AWS_REGION`.
+
+Before that the backend was `local`, writing to `STORAGE_LOCAL_DIR` (default `./uploads`)
+inside the container with **no Fly volume mounted** — ephemeral storage that did not survive
+a restart.
 
 Document *metadata* rows are written to Postgres (`api/routes/files.ts:169`) and **do**
-survive a database restore. The *file bytes* do not. See [G1](#5-gap-register).
+survive a database restore. File bytes now live in Tigris, which has its own durability
+independent of the Neon restore — but the two are **not** restored to a consistent point in
+time together. See [G1](#5-gap-register) and [G9](#5-gap-register).
 
 `api/files/storage.ts` implements an `s3` backend (S3 / MinIO / Tigris / R2). It accepts the
 variable names Fly's Tigris provisioning sets and the server refuses to boot when that backend
@@ -131,8 +139,19 @@ If the Fly app or machine is lost, the image is rebuilt from source. `fly.toml` 
 version-controlled, so configuration needs no separate backup.
 
 1. `flyctl apps create denver-epc` (only if the app itself is gone).
-2. Restore the two secrets from [§1.3](#13-secrets-and-configuration). `DATABASE_URL` comes
-   from Neon; `JWT_SECRET` must come from escrow — **see [G7](#5-gap-register)**.
+2. Restore **all seven** secrets from [§1.3](#13-secrets-and-configuration) and
+   [§1.4](#14-object-storage). `DATABASE_URL` comes from Neon; `JWT_SECRET` must come from
+   escrow — **see [G7](#5-gap-register)**.
+
+   > **Boot-critical since G1 closed (2026-12-20).** `fly.toml` now sets
+   > `STORAGE_BACKEND = "s3"`, and `api/files/storage.ts` **refuses to boot** when the s3
+   > backend is half-configured. A rebuild must therefore also restore `BUCKET_NAME`,
+   > `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or
+   > the app will not start at all. The Tigris access-key pair is shown **once**, at
+   > `flyctl storage create` time, and cannot be read back from Fly
+   > (`flyctl secrets list` returns digests only) — so it shares the escrow problem in
+   > [G7](#5-gap-register). If the pair is lost, issue a new one from the Tigris dashboard
+   > rather than recreating the bucket.
 3. `flyctl deploy --config fly.toml --app denver-epc` — builds `Dockerfile.api` from the
    target commit.
 4. Run migrations: `npm run db:migrate` (`tsx api/db/migrate.ts`, 90 migrations).
@@ -159,7 +178,8 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 
 | # | Severity | Status | Gap | Effect on target |
 |---|---|---|---|---|
-| **G1** | **Critical** | **Partly closed** | Uploads on ephemeral storage: `STORAGE_BACKEND=local`, no volume, no backup. DB retains dangling metadata rows. | **RPO ≤1h still not met for file data** until a bucket is provisioned and production is switched to it. Code is ready; see [§5.1](#51-g1-remaining-work). |
+| **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
+| **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
 | **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
@@ -170,31 +190,46 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | **G8** | Low | Production image dates from 2026-07-02; recovery rebuilds from source. | The rebuild path is unproven against the current `main`. |
 
 
-### 5.1 G1 remaining work
+### 5.1 G1 closure evidence
 
-The application side is done and tested: `api/files/storage.ts` accepts the variable names
+**Closed 2026-12-20.** The application side was already done and tested: `api/files/storage.ts` accepts the variable names
 `fly storage create` actually sets (`BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`), refuses to start
 when `STORAGE_BACKEND=s3` is half-configured, and rejects an unrecognised `STORAGE_BACKEND`
 instead of silently falling back to ephemeral local disk. `start()` in `api/server.ts`
 resolves the backend before it connects to Postgres, so either error stops the boot rather
 than surfacing on the first upload.
 
-What remains requires owner authorisation, because it provisions a paid service and
-restarts production:
+What was executed, in order, with the owner's authorisation:
 
-1. `flyctl storage create --app denver-epc` — provisions a Tigris bucket and sets
-   `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as
-   Fly secrets on the app. Confirm with `flyctl secrets list --app denver-epc`.
-2. `flyctl secrets set --app denver-epc STORAGE_BACKEND=s3 AWS_REGION=auto` — flips the
-   backend. Fly secrets take precedence over the `STORAGE_BACKEND = "local"` in `fly.toml`'s
-   `[env]`, so `fly.toml` does not need to change for this. Setting secrets restarts the
-   machine.
-3. Confirm the boot log shows `[factory] Using s3 backend`, then `GET /api/v1/health`, then
-   one upload/download round trip.
+1. `flyctl storage create --app denver-epc --name denver-epc-uploads --yes` — provisioned the
+   Tigris bucket and set `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION=auto`,
+   `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as Fly secrets. Verified with
+   `flyctl secrets list --app denver-epc` — 7 secrets Deployed. Machine rolled to v6, healthy.
+2. **Round trip measured before the cutover, while the app was still on `local`** — a probe run
+   over `flyctl ssh console` read the credentials from the machine's own environment (never
+   from command text) and exercised the live bucket directly:
 
-**If the boot fails**, the log names every missing variable. There is a single machine (G6),
-so a refused boot is downtime: roll back with
-`flyctl secrets unset --app denver-epc STORAGE_BACKEND` while the cause is fixed.
+   | Step | Result | Latency |
+   |---|---|---|
+   | `PutObject` | PASS | 181 ms |
+   | `GetObject` | PASS | 12 ms |
+   | content byte-match | PASS | — |
+   | `DeleteObject` | PASS | 43 ms |
+
+   This proves the bucket, credentials, endpoint and region actually work, independently of
+   the application.
+3. `flyctl secrets set --app denver-epc STORAGE_BACKEND=s3` — cut production over. Machine
+   rolled, 1/1 health check passing.
+4. `GET /api/v1/health` now returns `"storage":"s3"` with `db` and `redis` both `true`. No
+   storage or error lines in the app log after the cutover.
+
+`fly.toml`'s `[env]` was changed from `STORAGE_BACKEND = "local"` to `"s3"` in the same PR, so
+the repository no longer contradicts production. The Fly secret currently takes precedence over
+`[env]`; both now say `s3`, so there is no divergence either way.
+
+**Rollback**, if the bucket ever has to be abandoned:
+`flyctl secrets set --app denver-epc STORAGE_BACKEND=local`. There is a single machine (G6), so
+a refused boot is downtime; the boot log names every missing variable.
 
 Existing files are **not** migrated, because there are none to migrate: they were on
 ephemeral storage and did not survive previous restarts. Document metadata rows predating
@@ -217,7 +252,8 @@ a manual `flyctl` operation.
 
 - **RPO ≤ 1 hour — met for the database, not met overall.** Neon PITR gives near-zero RPO
   for Postgres *if* recovery begins within the retention window, now **7 days** (G2). It is
-  **still not met for uploaded files** until G1's provisioning step is authorised.
+  **no longer unbounded for uploaded files** now that G1 is closed, but file-plus-database
+  recovery to a *single* point in time is still unproven (G9).
 - **RTO ≤ 4 hours — unproven, and currently at risk.** The automated path cannot execute
   (G4) and no drill has measured the manual path (G3). Reporting it as met would be false.
 
