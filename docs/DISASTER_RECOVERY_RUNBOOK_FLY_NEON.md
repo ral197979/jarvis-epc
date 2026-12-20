@@ -114,8 +114,20 @@ critical path for restoring service.
 
    ```
    neonctl branches create --project-id spring-sea-58425774 \
-     --name recovery-<UTC-timestamp> --parent production@<ISO-8601-timestamp>
+     --name recovery-<UTC-timestamp> --parent '<ISO-8601-timestamp>'
    ```
+
+   > **Tested 2026-12-20.** `--parent` takes *either* a branch (name/id) *or* a timestamp —
+   > **not both**. There is no flag that pairs them. The earlier form
+   > `--parent production@<timestamp>` was **never executed before publication and does not
+   > work**: neonctl reads the whole string as a branch name and fails with
+   > `ERROR: Branch production@… not found`.
+   >
+   > A bare `--parent '<timestamp>'` anchors to the project's **default** branch. For Denver
+   > that *is* `production`, so this is correct here — verified: the created branch's
+   > `parent_id` was `br-royal-grass-ate3vv3y`. **If the default branch is ever changed, this
+   > command silently branches from the wrong timeline.** To restore a *non-default* branch at
+   > a timestamp, use `neonctl branches restore <branch> '<branch>@<timestamp>'` instead.
 
 3. **Verify the recovery branch** before cutting over — row counts and latest timestamps on
    the highest-churn tables, and `SELECT max(version) FROM schema_migrations` against the
@@ -130,8 +142,13 @@ critical path for restoring service.
    Setting a secret restarts the machines. Do not paste the URI into shell history — read it
    from a file or the launcher (see the workspace secret-handling policy).
 
-5. **Promote** the recovery branch to default in the Neon console once service is confirmed
-   healthy, so subsequent PITR is measured from the recovered timeline.
+5. **Promote** the recovery branch to default once service is confirmed healthy, so
+   subsequent PITR is measured from the recovered timeline. This does **not** require the
+   console — `neonctl branches set-default <id|name>` exists and was confirmed present
+   2026-12-20 (not executed: promoting a branch over `production` is not a test to run on a
+   live project).
+
+   Note that `production` is `protected`, so expect to clear protection before any promotion.
 
 ## 3. Recovery procedure — application
 
@@ -180,9 +197,10 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 |---|---|---|---|---|
 | **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
 | **G10** | ~~Critical~~ | **WITHDRAWN 2026-12-20 — operator error, not a defect** | Drill 1 passed `--parent-timestamp` / `--parent-lsn`, **which neonctl 3.1.1 does not accept**. The unknown flags were silently ignored and every branch was cut from HEAD, which is why a 6-hour and a 48-hour request returned the *identical* LSN. Re-tested with the documented syntax: **PITR is precise and excludes later writes.** See [§7.2](#72-g10-re-tested-and-withdrawn). | None. The original conclusion was wrong and is retracted. |
-| **G13** | **High** | Open | The runbook's own recovery commands were **never executed before being published** — drill 1 ran flags that do not exist and the failure was misread as a platform defect, producing a Critical gap that was not real. | A runbook whose commands are untested is itself a recovery risk. Every command in [§2](#2-recovery-procedure--database) and [§3](#3-recovery-procedure--application) needs executing once against a scratch branch. |
+| **G13** | High | **Partly closed 2026-12-20** | All of [§2](#2-recovery-procedure--database) and §3 step 4 executed against a scratch branch — **and §2 step 2 was broken**, the second unexecuted command found in this runbook. Fixed and retested. **§3 steps 1–3 remain unexecuted** (they need a scratch Fly app and a container build — cost-bearing, not authorized). See [§7.3](#73-g13-runbook-commands-executed). | Reduced, not eliminated. The application-rebuild path — `apps create`, the seven-secret restore, `deploy` — is still prose that has never been run as written. |
 | **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
-| **G12** | Medium | Open | Running migrations by hand needs two undocumented environment conditions: `DB_SSL=true` (else `api/db/pool.ts:61` omits TLS and Neon drops the connection) and a **pre-warmed Neon compute** (`pool.ts:79` sets `connectionTimeoutMillis: 5_000`, shorter than an autosuspended cold start). Both failed silently as "connection timeout" before the first successful run. | A first-time operator loses minutes to a misleading error during an incident. Cheap to fix — raise the timeout or add a retry — but not fixed. |
+| **G12** | ~~Medium~~ | **WITHDRAWN 2026-12-20 — both halves disproven** | I claimed migrations need `DB_SSL=true` and a pre-warmed compute. **Neither is true.** See [§7.3](#73-g13-runbook-commands-executed). `DB_SSL=true` is not only unnecessary, it sets `rejectUnauthorized: false` and **weakens** TLS. Cold starts connected 4/4 in 3–6 s. | None from the original claim. **But the two production migration failures of 2026-12-20 are now unexplained** — see G14. |
+| **G14** | Low | Open | Two `npm run db:migrate` attempts against production failed at `initPool` on 2026-12-20, and the cause is **not known**. The explanation originally recorded (G12) has been disproven. The same session saw unrelated transient `ETIMEDOUT`s from a reachable npm registry, so a network transient is plausible but **unproven**. Neither attempt applied anything. | Low: the operation is safe to retry and verifiably atomic. Recorded so the next occurrence is not misattributed again. |
 | **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
@@ -446,6 +464,41 @@ Do **not** use `--parent-timestamp` or `--parent-lsn`; they are silently ignored
 - The preserved pre-restore branch is created with **0 compute endpoints**, so it cannot be
   connected to until a compute is added. To inspect what you rolled back *from*, create one
   first.
+
+### 7.3 G13 — runbook commands executed
+
+Every command in §2, plus §3 step 4, run verbatim against scratch branch `recovery-test`
+(created from `production`, deleted afterwards). **One was broken.**
+
+| Command | Result |
+|---|---|
+| §2.1 `neonctl branches list` | **Pass** |
+| §2.2 `--parent production@<ts>` | **FAIL — `ERROR: Branch production@… not found`.** `--parent` takes a branch *or* a timestamp, never both. Fixed to `--parent '<timestamp>'`, retested: created from `parent_id=br-royal-grass-ate3vv3y`, requested `13:34:46Z` → recorded `13:34:39Z` (7 s backward) |
+| §2.3 `SELECT max(version) FROM schema_migrations` | **Pass** — `090_connector_type_billbox.sql`, 90 applied, 90 on disk, 241 tables |
+| §2.4 `flyctl secrets set` | **Flag shape only.** Effect not tested — it restarts production machines and repoints the production database |
+| §2.5 promote to default | **Not executed** by design. Confirmed `neonctl branches set-default` exists, so the "console" instruction was wrong, not just manual |
+| §3.4 `npm run db:migrate` | **Pass** — connected, 90 already applied, correctly idempotent |
+| §3.1–3.3 `apps create` / secrets / `deploy` | **NOT EXECUTED** — needs a scratch Fly app and container build. Cost-bearing; not authorized |
+| §3.3 `fly.toml` validity | **Pass** — `flyctl config validate` reports valid |
+
+**G12 was wrong on both counts, and one half was harmful advice.**
+
+- **`DB_SSL=true` is not required.** The Neon URI already carries
+  `?sslmode=require&channel_binding=require`, and `pool.ts:61` passes `ssl: undefined` when
+  `DB_SSL` is unset, which lets node-postgres honour the URI. Migrations ran fine without it.
+  **Worse: `DB_SSL=true` sets `{ rejectUnauthorized: false }`, disabling certificate
+  verification.** Its only effect is to weaken TLS. Do not set it against Neon.
+- **TLS is not optional anyway.** A `sslmode=disable` connection is refused by Neon:
+  `ERROR: connection is insecure (try using 'sslmode=require')`.
+- **Cold starts are not a problem.** Endpoint suspended via the API and `npm run db:migrate`
+  run immediately, four times: **4/4 connected, 3–6 s wall clock**, well inside the 5 s
+  `connectionTimeoutMillis`.
+- Note that `pg_stat_ssl` is **not** a valid TLS check against Neon — it reports the
+  proxy→Postgres leg and returns `ssl=false` even on an encrypted client connection.
+
+**So the two production migration failures of 2026-12-20 are unexplained** (G14). Both failed
+at `initPool`; neither applied anything. I attributed them to `DB_SSL` and cold start, and both
+explanations are now disproven.
 
 #### Teardown
 
