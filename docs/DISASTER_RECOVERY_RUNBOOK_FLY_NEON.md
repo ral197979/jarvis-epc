@@ -156,9 +156,19 @@ If the Fly app or machine is lost, the image is rebuilt from source. `fly.toml` 
 version-controlled, so configuration needs no separate backup.
 
 1. `flyctl apps create denver-epc` (only if the app itself is gone).
-2. Restore **all seven** secrets from [§1.3](#13-secrets-and-configuration) and
+2. Restore **all eight** secrets from [§1.3](#13-secrets-and-configuration) and
    [§1.4](#14-object-storage). `DATABASE_URL` comes from Neon; `JWT_SECRET` must come from
    escrow — **see [G7](#5-gap-register)**.
+
+   > **`DATABASE_URL_APP` is boot-critical and was missing from this list until drill 2
+   > proved it.** `api/db/pool.ts:48-51` calls `process.exit(1)` when it is unset and
+   > `NODE_ENV=production` (which `fly.toml` sets). Restoring only the seven previously
+   > documented secrets produces a **crash loop**, measured in drill 2 — see
+   > [§7.4](#74-drill-2--application-rebuild-2026-12-20). It must be the **`jarvis_app`**
+   > role's URI, not the owner's; that is the entire point of the variable.
+   >
+   > Production also has `STORAGE_BACKEND` set as a **secret**, which shadows the `[env]`
+   > value in `fly.toml`. Nine names in total are live on the app.
 
    > **Boot-critical since G1 closed (2026-12-20).** `fly.toml` now sets
    > `STORAGE_BACKEND = "s3"`, and `api/files/storage.ts` **refuses to boot** when the s3
@@ -173,6 +183,13 @@ version-controlled, so configuration needs no separate backup.
    target commit.
 4. Run migrations: `npm run db:migrate` (`tsx api/db/migrate.ts`, 90 migrations).
 5. Confirm `GET /api/v1/health` returns healthy and the Fly health check passes.
+
+   > **This is not sufficient on its own.** `api/server.ts:427` reports
+   > `storage: process.env['STORAGE_BACKEND'] ?? 'local'` — it echoes the configured backend
+   > and **never probes the bucket**. Drill 2 booted with deliberately invalid Tigris
+   > credentials and health still returned `status: ok, storage: s3`. After any recovery,
+   > verify object storage with a real round-trip (see [§5.1](#51-g1-closure-evidence)), not
+   > with the health endpoint.
 
 **Note:** the documented automated path (`.github/workflows/fly-staging-deploy.yml`) is
 currently **non-functional** — see [G4](#5-gap-register). Recovery today is a manual
@@ -197,7 +214,10 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 |---|---|---|---|---|
 | **G1** | **Critical** | **CLOSED 2026-12-20** | ~~Uploads on ephemeral storage~~. Tigris bucket `denver-epc-uploads` provisioned; production cut over to `STORAGE_BACKEND=s3`; PUT/GET/DELETE round trip measured against the live bucket. Evidence in [§5.1](#51-g1-closure-evidence). | File bytes are now durable. **RPO for file data is no longer unbounded**, but it is still **not measured** — see G9. |
 | **G10** | ~~Critical~~ | **WITHDRAWN 2026-12-20 — operator error, not a defect** | Drill 1 passed `--parent-timestamp` / `--parent-lsn`, **which neonctl 3.1.1 does not accept**. The unknown flags were silently ignored and every branch was cut from HEAD, which is why a 6-hour and a 48-hour request returned the *identical* LSN. Re-tested with the documented syntax: **PITR is precise and excludes later writes.** See [§7.2](#72-g10-re-tested-and-withdrawn). | None. The original conclusion was wrong and is retracted. |
-| **G13** | High | **Partly closed 2026-12-20** | All of [§2](#2-recovery-procedure--database) and §3 step 4 executed against a scratch branch — **and §2 step 2 was broken**, the second unexecuted command found in this runbook. Fixed and retested. **§3 steps 1–3 remain unexecuted** (they need a scratch Fly app and a container build — cost-bearing, not authorized). See [§7.3](#73-g13-runbook-commands-executed). | Reduced, not eliminated. The application-rebuild path — `apps create`, the seven-secret restore, `deploy` — is still prose that has never been run as written. |
+| **G13** | High | **CLOSED 2026-12-20** | Every command in §2 and §3 has now been executed. §2 step 2 was broken (wrong flag form) and §3 step 2 was incomplete (missing a boot-critical secret). Both fixed and retested; drill 2 rebuilt the app end to end. See [§7.3](#73-g13-runbook-commands-executed) and [§7.4](#74-drill-2--application-rebuild-2026-12-20). | None. Three of the four published-but-unexecuted command defects in this runbook were found by executing them; none by reading them. |
+| **G15** | **Critical** | **Open — production** | **Production is running without `DATABASE_URL_APP`.** Verified on the live machine: `NODE_ENV=production` is set, `DATABASE_URL_APP` is absent, and the app is healthy — so the running image (2026-07-02) **predates the `process.exit(1)` guard** added in `97befa6` the same day. Per the guard's own sibling branch, that means `tenantQuery()`/`tenantTransaction()` run on the **owner pool**, so **RLS is not enforced as a backstop** and app-layer `WHERE` clauses are the only tenant-isolation control. | **No live exposure today — production holds 0 tenants and 0 users.** But this is precisely the state the guard exists to prevent, and it becomes a tenant-isolation defect the moment real data lands. Any redeploy from current `main` will also crash-loop until the secret is set, so fixing it is a prerequisite for *any* future deploy, not just recovery. |
+| **G16** | Medium | Open | `fly.toml` sets `DB_SSL = "true"`, which `api/db/pool.ts:61` turns into `{ rejectUnauthorized: false }`. **Production therefore connects to Neon with certificate verification disabled.** It is also unnecessary — the Neon URI already carries `sslmode=require` and Neon refuses plaintext outright (see [§7.3](#73-g13-runbook-commands-executed)). | Traffic is still encrypted, so this is not plaintext exposure; it removes the defence against an interposed certificate. Fix is to delete the line. |
+| **G17** | Low | Open | The health endpoint reports `storage` by echoing `STORAGE_BACKEND` (`api/server.ts:427`) and never probes the bucket. Drill 2 booted with invalid Tigris credentials and health still returned `status: ok, storage: s3`. | A recovery can be declared complete with a non-functional object store. Compounds [G9](#5-gap-register). |
 | **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
 | **G12** | ~~Medium~~ | **WITHDRAWN 2026-12-20 — both halves disproven** | I claimed migrations need `DB_SSL=true` and a pre-warmed compute. **Neither is true.** See [§7.3](#73-g13-runbook-commands-executed). `DB_SSL=true` is not only unnecessary, it sets `rejectUnauthorized: false` and **weakens** TLS. Cold starts connected 4/4 in 3–6 s. | None from the original claim. **But the two production migration failures of 2026-12-20 are now unexplained** — see G14. |
 | **G14** | Low | Open | Two `npm run db:migrate` attempts against production failed at `initPool` on 2026-12-20, and the cause is **not known**. The explanation originally recorded (G12) has been disproven. The same session saw unrelated transient `ETIMEDOUT`s from a reachable npm registry, so a network transient is plausible but **unproven**. Neither attempt applied anything. | Low: the operation is safe to retry and verifiably atomic. Recorded so the next occurrence is not misattributed again. |
@@ -499,6 +519,60 @@ Every command in §2, plus §3 step 4, run verbatim against scratch branch `reco
 **So the two production migration failures of 2026-12-20 are unexplained** (G14). Both failed
 at `initPool`; neither applied anything. I attributed them to `DB_SSL` and cold start, and both
 explanations are now disproven.
+
+### 7.4 Drill 2 — application rebuild, 2026-12-20
+
+Authorized rehearsal of §3 steps 1–3 against a throwaway app (`denver-epc-dr2`) and a scratch
+Neon branch (`dr2-recovery`). Production was never a target. **The procedure as written did not
+work.**
+
+| Phase | Measured |
+|---|---|
+| `flyctl apps create` | seconds |
+| Restore secrets, `flyctl deploy` (build + push) | **354 s** |
+| First boot attempt | **FAILED — crash loop** |
+| Add `DATABASE_URL_APP`, restart | **52 s to healthy** |
+| Total wall clock | **~10 min** |
+
+**The failure, verbatim from the machine's log:**
+
+```
+[JARVIS:db] [pool] FATAL — DATABASE_URL_APP not set in production:
+            tenant queries would silently run as the RLS-exempt table owner
+INFO Main child exited normally with code: 1
+```
+
+Restoring exactly the seven secrets §3 documented, then deploying, produced an app that
+**could not boot** and crash-looped until stopped. Adding `DATABASE_URL_APP` (the `jarvis_app`
+role's URI) and restarting brought it up in 52 s: migrations ran, all 90 already applied, and
+`[startup] Denver Engineering API v4.40.0 listening on port 3001`.
+
+**Verified healthy after the fix:** `status: ok`, `db: true` at 4 ms, `redis: ok`.
+
+#### What this drill established
+
+1. **§3 step 2 was wrong** — eight secrets, not seven. Now fixed.
+2. **[G15](#5-gap-register), and it is the serious one.** The same secret is missing from
+   *production*. The live container has `NODE_ENV=production` and no `DATABASE_URL_APP`, yet
+   serves traffic — so its image predates the guard. Production is running with RLS not
+   enforced as a tenant-isolation backstop. It holds no tenants today, so nothing is exposed,
+   but **any deploy from current `main` will crash-loop until this is set.**
+3. **[G7](#5-gap-register) is now measured, not assumed.** `flyctl secrets` offers
+   `list`/`set`/`import`/`unset`/`deploy`/`sync` and **no command that reads a value back**.
+   Production's `JWT_SECRET` and Tigris key pair are genuinely unrecoverable from Fly. The
+   drill proceeded with freshly generated values, which is what a real operator would be forced
+   to do — and which invalidates every existing session token on recovery.
+4. **[G17](#5-gap-register)** — the drill booted with deliberately invalid Tigris credentials
+   and health still reported `storage: s3`, so §3 step 5 cannot detect a broken object store.
+5. **[G16](#5-gap-register)** — `fly.toml`'s `DB_SSL = "true"` disables certificate
+   verification in production.
+
+#### Drill 2 teardown
+
+Scratch app destroyed, scratch branch deleted, credential files shredded. Production verified
+unchanged afterwards: same machine `6836e9b7127418`, version 7, `started`, healthy on
+`storage: s3`; Neon back to a single `protected` `production` branch. **Spend: well under the
+authorized $5** — one remote build and ~10 minutes of a `shared-cpu-1x:1024MB` machine.
 
 #### Teardown
 
