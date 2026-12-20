@@ -218,7 +218,15 @@ describe('the activity panels do not assert what they could not read', () => {
   it('lists active projects rather than claiming no active contracts', async () => {
     render(<HubView />)
     expect(await screen.findByText('Active Projects')).toBeDefined()
-    expect(screen.getByText('Acme Refinery')).toBeDefined()
+    // 'Active Projects' is the panel heading and renders before the fetch
+    // resolves, so awaiting it says nothing about the rows. The row name has to
+    // be awaited too: reading it with getByText made this test fail whenever the
+    // mocked fetch settled a tick later, which is what happens under full-suite
+    // load (CI run 50639037925 failed here, then passed on a re-run of the same
+    // commit). Every other data assertion in this file already waits.
+    expect(await screen.findByText('Acme Refinery')).toBeDefined()
+    // Checked only once the rows are in: before that it would pass merely
+    // because nothing had rendered, which is not what this asserts.
     expect(screen.queryByText(/No active contracts/i)).toBeNull()
   })
 })
