@@ -221,7 +221,7 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | **G11** | **High** | **CLOSED 2026-12-20** | ~~Production 8 migrations behind `main`~~. All of 083–090 applied deliberately, outside an incident, after a verified `pg_dump`. Production is now at **90/90**, 241 tables, and every new table has RLS enabled. | A recovery deploy no longer carries a surprise schema migration. `api/server.ts:722` still migrates at boot, so this gap **reopens** whenever `main` gains migrations that production has not had applied. |
 | **G12** | ~~Medium~~ | **WITHDRAWN 2026-12-20 — both halves disproven** | I claimed migrations need `DB_SSL=true` and a pre-warmed compute. **Neither is true.** See [§7.3](#73-g13-runbook-commands-executed). `DB_SSL=true` is not only unnecessary, it sets `rejectUnauthorized: false` and **weakens** TLS. Cold starts connected 4/4 in 3–6 s. | None from the original claim. **But the two production migration failures of 2026-12-20 are now unexplained** — see G14. |
 | **G14** | Low | Open | Two `npm run db:migrate` attempts against production failed at `initPool` on 2026-12-20, and the cause is **not known**. The explanation originally recorded (G12) has been disproven. The same session saw unrelated transient `ETIMEDOUT`s from a reachable npm registry, so a network transient is plausible but **unproven**. Neither attempt applied anything. | Low: the operation is safe to retry and verifiably atomic. Recorded so the next occurrence is not misattributed again. |
-| **G9** | **High** | Open | DB and object storage have **no common recovery point**. A Neon PITR to time T restores metadata to T, while Tigris still holds every object written after T. No tooling reconciles the two. | A restore can produce metadata rows with no object, or orphan objects with no row. **RPO ≤1h is not demonstrated end-to-end** until the rehearsal measures a reconciled restore. |
+| **G9** | **High** | **MEASURED 2026-12-20 — worse than stated, but currently unexposed** | Not merely "no *common* recovery point" — **object storage has no recovery point at all.** `denver-epc-uploads` is a *regular* Tigris bucket: `GetBucketVersioning` returns unset, and per Tigris's own docs a snapshot-enabled bucket reports `Enabled`. Deletion was proven irreversible — see [§7.5](#75-g9-measured-2026-12-20). | **Zero exposure today: 0 objects in the bucket, 0 rows across `documents`/`document_versions`/`source_uploads`, 0 tenants.** The gap is entirely latent — and the bucket being empty makes *now* the cheapest moment to fix it. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
 | **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
 | **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
@@ -573,6 +573,62 @@ Scratch app destroyed, scratch branch deleted, credential files shredded. Produc
 unchanged afterwards: same machine `6836e9b7127418`, version 7, `started`, healthy on
 `storage: s3`; Neon back to a single `protected` `production` branch. **Spend: well under the
 authorized $5** — one remote build and ~10 minutes of a `shared-cpu-1x:1024MB` machine.
+
+### 7.5 G9 measured, 2026-12-20
+
+G9 said DB and object storage have "no common recovery point". **The measurement is worse than
+that: object storage has no recovery point at all.**
+
+#### What was measured
+
+| Probe | Result |
+|---|---|
+| `GetBucketVersioning` on `denver-epc-uploads` | **unset / disabled** |
+| Objects in bucket | **0** |
+| Write → read back | **pass** |
+| Delete → `GetObject` | **`NoSuchKey`** |
+| `ListObjectVersions` after delete | **0 versions, 0 delete markers** |
+| `documents` / `document_versions` / `source_uploads` / `upload_tokens` | **0 / 0 / 0 / 0** |
+| `tenants` | **0** |
+
+Probes ran inside the production machine using its own environment credentials (the key pair
+cannot be read back from Fly — [G7](#5-gap-register)), under a `_g9probe/` prefix, and were
+deleted afterwards.
+
+#### Why the bucket has no history
+
+Tigris object history is a property of **snapshot-enabled** buckets, set at creation with the
+`X-Tigris-Enable-Snapshot` header. Tigris's docs state a snapshot bucket reports `Enabled` from
+`GetBucketVersioning`; ours returns unset, so **`denver-epc-uploads` is a regular bucket**. That
+was confirmed empirically by the delete test above: no version and no delete marker survived.
+
+#### The two divergence modes, once data exists
+
+1. **Orphaned objects.** A Neon PITR to time T restores metadata to T while every object written
+   after T remains. Storage holds files no row references.
+2. **Broken references — the severe one.** An object deleted after T is **permanently gone**.
+   The restored database still references it, so the row resolves to a `NoSuchKey`. With no
+   versioning there is **no recovery path whatsoever** for that object.
+
+A Neon restore does not revert object storage, so recovering from accidental file deletion is
+**not possible today** regardless of how precise the database restore is.
+
+#### Fixability — the docs conflict, and this is unresolved
+
+- Tigris's snapshots-and-forks page says a bucket can be switched Regular → Snapshot in the
+  dashboard (Bucket Settings → Storage Settings), provided it has no lifecycle or TTL rules.
+- **Fly's own Tigris page says the opposite** — snapshots "can't be enabled on existing buckets"
+  and "cannot be turned on later", and advises creating a new bucket and migrating into it.
+
+Neither page addresses whether objects written *before* enablement would be covered. **This has
+not been tested** and should not be assumed either way — the last three defects in this runbook
+were all found by executing rather than reading.
+
+#### Why this is time-sensitive despite being unexposed
+
+The bucket holds **0 objects**. Creating a snapshot-enabled bucket and repointing
+`BUCKET_NAME` costs nothing to migrate right now, and the cost rises with every object written.
+**Not actioned** — changing production storage configuration is a separate authorization.
 
 #### Teardown
 
