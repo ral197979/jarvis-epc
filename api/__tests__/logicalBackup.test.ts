@@ -20,7 +20,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   resolveBackupConfig, backupObjectKey, verifyDumpArchive, checkDumpClientVersion,
-  MIN_ARCHIVE_BYTES, MIN_TABLE_DATA_ENTRIES, DEFAULT_BACKUP_REGION,
+  describeMisconfiguration, formatPgFailure,
+  MIN_ARCHIVE_BYTES, DEFAULT_BACKUP_REGION,
 } from '../scripts/logicalBackup'
 
 const FULL_ENV = {
@@ -81,13 +82,65 @@ describe('resolveBackupConfig — the anti-inert contract', () => {
     if (r.kind === 'misconfigured') expect(r.missing).toEqual(['DATABASE_URL'])
   })
 
-  it('never reports a credential VALUE in the misconfiguration message surface', () => {
+  it('names the variable and not its value in the message the operator sees', () => {
+    // The structure holds key names only, so asserting on it proves nothing.
+    // describeMisconfiguration builds what actually gets printed.
     const r = resolveBackupConfig({ BACKUP_BUCKET: 'b', BACKUP_AWS_ACCESS_KEY_ID: 'tid_secret_value' })
     expect(r.kind).toBe('misconfigured')
     if (r.kind === 'misconfigured') {
-      expect(JSON.stringify(r)).not.toContain('tid_secret_value')
-      expect(r.present).toContain('BACKUP_AWS_ACCESS_KEY_ID')
+      const message = describeMisconfiguration(r.present, r.missing)
+      expect(message).not.toContain('tid_secret_value')
+      expect(message).toContain('BACKUP_AWS_ACCESS_KEY_ID')
+      expect(message).toContain('BACKUP_AWS_SECRET_ACCESS_KEY')
+      expect(message).toContain('silently does not run is worse')
     }
+  })
+})
+
+describe('formatPgFailure - the connection string must not reach a log line', () => {
+  /**
+   * Regression pin. execFile rejects with `Command failed: <file> <argv
+   * joined>` - verified against real execFile output - and pg_dump's argv
+   * carries `--dbname=<DATABASE_URL>`. The runner's top-level catch prints
+   * err.message, so an unwrapped rejection puts the production connection
+   * string in the terminal of whoever ran it, which the runbook recommends
+   * doing locally before a migration.
+   *
+   * The fixture below stands in for argv with a marker rather than a real
+   * connection string: the property under test is that NOTHING from
+   * err.message survives, so a marker proves it without this file carrying a
+   * credential-shaped literal of its own.
+   */
+  const ARGV_MARKER = 'ARGV_THAT_MUST_NOT_BE_PRINTED'
+  const argvLeak = {
+    message: `Command failed: /usr/lib/postgresql/18/bin/pg_dump --dbname=${ARGV_MARKER}`,
+    code: 1,
+    stderr: 'pg_dump: error: connection to server failed\n',
+  }
+
+  it('withholds argv entirely, rather than trying to scrub it', () => {
+    const safe = formatPgFailure('pg_dump', argvLeak)
+    expect(safe.message).not.toContain(ARGV_MARKER)
+    expect(safe.message).not.toContain('--dbname')
+    expect(safe.message).not.toContain('Command failed')
+  })
+
+  it('keeps the diagnostic, which is what the operator actually needs', () => {
+    const safe = formatPgFailure('pg_dump', argvLeak)
+    expect(safe.message).toContain('pg_dump exited 1')
+    expect(safe.message).toContain('connection to server failed')
+    expect(safe.message).toContain('argv withheld')
+  })
+
+  it('still says something useful when the process died silently', () => {
+    const safe = formatPgFailure('pg_restore', { code: 2, stderr: '' })
+    expect(safe.message).toContain('pg_restore exited 2')
+    expect(safe.message).toContain('no diagnostic output')
+  })
+
+  it('reports a signal kill rather than inventing an exit code', () => {
+    const safe = formatPgFailure('pg_dump', { signal: 'SIGKILL', stderr: '' })
+    expect(safe.message).toContain('killed by SIGKILL')
   })
 })
 
@@ -144,10 +197,6 @@ describe('verifyDumpArchive', () => {
     const v = verifyDumpArchive(1_051_556, toc(239))
     expect(v.ok).toBe(true)
     if (v.ok) expect(v.tableDataEntries).toBe(239)
-  })
-
-  it('sits comfortably below the floor it asserts against', () => {
-    expect(MIN_TABLE_DATA_ENTRIES).toBeLessThan(239)
   })
 })
 

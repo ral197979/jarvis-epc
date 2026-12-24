@@ -738,10 +738,10 @@ still `protected` and `default`, no drill resources remaining.
 | Piece | Path | What it does |
 |---|---|---|
 | Config gate + archive verification | `api/scripts/logicalBackup.ts` | Decides inert vs misconfigured vs ready; checks archive size and TOC shape; refuses a `pg_dump` older than the server |
-| Runner | `api/scripts/logicalBackupRun.ts` | `pg_dump --format=custom` → verify → upload → read back. Never writes to the database, never deletes an object |
+| Runner | `api/scripts/logicalBackupRun.ts` | `pg_dump --format=custom` → verify → upload → read back. The archive is **complete** — privileges and ownership are filtered at restore time, not thrown away at dump time ([§8.2](#82-what-it-does-not-do)). Never writes to the database, never deletes an object |
 | Scheduled run | `.github/workflows/dr-logical-backup.yml` | 07:17 UTC daily + manual. **No-ops with a notice while `BACKUP_BUCKET` is unset** |
-| Restore proof | `.github/workflows/dr-backup-restore-proof.yml` | Dump → restore into an empty database → compare. Runs only when the backup path changes |
-| Unit tests | `api/__tests__/logicalBackup.test.ts` | 18 tests on the gate, the floors and the version trap |
+| Restore proof | `.github/workflows/dr-backup-restore-proof.yml` | Dump → restore into an empty database → compare schema, GRANTs and a probe row, then **read it as the application role**. Runs only when the backup path changes |
+| Unit tests | `api/__tests__/logicalBackup.test.ts` | 21 tests on the gate, the floors, the version trap, and the rule that a failure message never carries `DATABASE_URL` |
 
 ```bash
 npm run dr:backup -- --no-upload --out=/tmp/denver.dump
@@ -751,10 +751,20 @@ Dumps and verifies without touching any object store. Useful before a migration,
 command the CI proof runs.
 
 **Measured locally, 2026-12-24, against PostgreSQL 18.4 with all 90 migrations applied:**
-archive 1,051,556 bytes, 239 `TABLE DATA` entries; restored into an empty database with
-`--exit-on-error` and exit 0; source and restored copy matched exactly on **239 tables, 846
-indexes, 232 RLS policies, 201 routines, 2 views**, and a probe row inserted before the dump
-came back intact.
+archive 1,109,995 bytes, 239 `TABLE DATA` entries; restored into an empty database with
+`pg_restore --no-owner --exit-on-error`, exit 0; source and restored copy matched on **239
+tables, 846 indexes, 232 RLS policies, 201 routines, 2 views and 964 GRANTs to `jarvis_app`**;
+a probe row inserted before the dump came back intact; and `jarvis_app` — the non-superuser,
+`NOBYPASSRLS` role the request path actually uses — could read it.
+
+That last pair is the point. An earlier version of this tooling dumped with `--no-privileges`,
+which produced an archive matching the source on **every structural count above** and restoring
+into a database that answered `permission denied for table tenants` to the application role:
+964 GRANTs on the source, **0** on the restored copy. Worse, `npm run db:migrate` cannot repair
+it — `schema_migrations` restores with all 90 rows, so the runner reports "Database is up to
+date" over a database the application cannot read. An operator recovering under pressure would
+have run exactly that and concluded the restore was sound. The archive is now complete, CI
+compares GRANTs, and CI reads the restored database as `jarvis_app`.
 
 ### 8.2 What it does not do
 
@@ -764,6 +774,15 @@ came back intact.
   database. Only the drill in [§8.5](#85-restore-drill-owner-run-after-activation) settles that.
 - **It does not prune.** Nothing expires old dumps; that is a lifecycle rule on the bucket
   ([§8.3](#83-activation--owner-actions) step 5).
+- **It does not create roles.** `pg_dump` never dumps roles. The archive carries the GRANTs to
+  `jarvis_app`, so the target cluster must already have that role or `pg_restore` aborts under
+  `--exit-on-error`. Create it first (see [§2](#2-recovery-procedure--database)). Restoring
+  into a cluster without it needs `pg_restore --no-privileges`, and **that database is not
+  app-usable until the GRANTs are re-applied by hand** — `npm run db:migrate` will not do it.
+- **It does not survive loss of the storage account.** The dumps live at the same provider and
+  under the same Fly/Tigris account as the application's uploads bucket. A separate bucket and
+  a separate key pair limit the blast radius of a compromised *application*; they do not limit
+  the blast radius of a lost *account*. Off-provider copies are not addressed here.
 - **It does not encrypt the dump itself.** The upload asks for `AES256` server-side encryption,
   as every other upload path does, which protects the object at rest on the provider's disks.
   It does **not** protect against anyone holding the backup key pair, and a dump contains every
@@ -779,7 +798,11 @@ credential; Claude verifies and operates it afterwards.
    `denver-epc-backups` (any name; it goes in `BACKUP_BUCKET`). Keep it **private**, and do not
    reuse `denver-epc-uploads` — a credential that can delete the backups must not be in the
    blast radius of the application they protect.
-2. **Create a key pair scoped to that bucket only.** Not the application's `AWS_*` keys.
+2. **Create a key pair scoped to that bucket only, with no delete permission.** Not the
+   application's `AWS_*` keys. `PutObject`, `ListBucket` and `HeadObject` are all this needs;
+   withholding `DeleteObject` is what stops a stolen key from erasing the backups, and a
+   full-access key on a separate bucket does not achieve that. Expiry is the lifecycle rule's
+   job (step 5), not the key's.
 3. **Store the key pair in the password manager at the moment of creation.** Neither Tigris nor
    Fly will show the secret again — this is [G7](#5-gap-register), and the only chance to avoid
    repeating it.
@@ -814,12 +837,20 @@ from the Actions tab.
 Not yet performed. A dump that has never been restored is not a backup.
 
 1. Download the newest object from `pg_dump/` in the Tigris dashboard.
-2. Create a Neon **branch** from `production` (free, and it does not touch production), or an
-   empty local PostgreSQL 18 database.
-3. `pg_restore --dbname=<target> --no-owner --no-privileges --exit-on-error <file>`
-4. Compare against production: table, index, RLS-policy and routine counts, and spot-check row
-   counts on `tenants` and the largest audit table.
-5. Delete the branch. Record the measured restore time here as the dump-path RTO.
+2. Get a **genuinely empty** PostgreSQL 18 database. A Neon branch is *not* one — a branch is a
+   full copy of its parent's data, so restoring into it aborts immediately
+   (`ERROR: type "action_event_type" already exists`, verified). Either create a new, empty
+   database on a branch's endpoint, or use a local PostgreSQL 18.
+3. The target must have **pgvector, pg_trgm, pgcrypto and uuid-ossp** available. The archive
+   opens with `CREATE EXTENSION`, and under `--exit-on-error` a stock PostgreSQL 18 without
+   pgvector aborts at once — the same divergence `ci.yml` documents for the source side.
+4. Create the `jarvis_app` role, or the GRANTs in the archive have no grantee ([§8.2](#82-what-it-does-not-do)).
+5. `pg_restore --dbname=<target> --no-owner --exit-on-error <file>`
+6. Compare against production: table, index, RLS-policy, routine **and GRANT** counts, and
+   spot-check row counts on `tenants` and the largest audit table.
+7. **Connect as `jarvis_app` and read a table.** Every count above can match on a database the
+   application cannot read — this is the step that catches it.
+8. Delete the target. Record the measured restore time here as the dump-path RTO.
 
 Step 2 against Neon starts a compute endpoint, which is metered — ask before running it.
 

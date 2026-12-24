@@ -10,22 +10,28 @@ name: DR — backup restore proof
 # store: --no-upload stops after dump and verification.
 #
 # What it does NOT prove: that a dump of the PRODUCTION database restores. That
-# needs the owner-run drill in §7.7 of the runbook, against a real archive.
+# needs the owner-run drill in §8.5 of the runbook, against a real archive.
 
 on:
   workflow_dispatch: {}
   pull_request:
     branches: [main]
+    # Spelled out twice on purpose: GitHub Actions does not expand YAML anchors.
     paths:
       - 'api/scripts/logicalBackup.ts'
       - 'api/scripts/logicalBackupRun.ts'
+      - 'api/__tests__/logicalBackup.test.ts'
       - 'api/db/migrations/**'
+      - 'package.json'
       - '.github/workflows/dr-backup-restore-proof.yml'
   push:
     branches: [main]
     paths:
       - 'api/scripts/logicalBackup.ts'
       - 'api/scripts/logicalBackupRun.ts'
+      - 'api/__tests__/logicalBackup.test.ts'
+      - 'api/db/migrations/**'
+      - 'package.json'
       - '.github/workflows/dr-backup-restore-proof.yml'
 
 permissions:
@@ -85,7 +91,7 @@ jobs:
       # thing a backup is for.
       - name: Write a probe row
         run: |
-          psql "$SRC_URL" -v ON_ERROR_STOP=1 -q -c \
+          "$PG_BIN_DIR/psql" "$SRC_URL" -v ON_ERROR_STOP=1 -q -c \
             "INSERT INTO tenants (slug, name) VALUES ('dr-roundtrip-probe', 'DR round-trip probe')"
 
       - name: Take and verify the dump
@@ -93,37 +99,62 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres@localhost:5432/denver_ci
 
+      # --no-owner only. NOT --no-privileges: stripping privileges is what made
+      # an earlier version of this job pass against a database the application
+      # role could not read a single row from.
       - name: Restore into an empty database
         run: |
           "$PG_BIN_DIR/createdb" -h localhost -U postgres denver_restored
-          "$PG_BIN_DIR/pg_restore" --dbname="$DST_URL" --no-owner --no-privileges \
+          "$PG_BIN_DIR/pg_restore" --dbname="$DST_URL" --no-owner \
             --exit-on-error "$RUNNER_TEMP/denver.dump"
 
       # Equality is the assertion. A floor alone would pass a restore that
       # dropped half the schema, and equality alone would pass two empty
       # databases — so both, and the probe row on top.
+      # GRANTs are in the metric deliberately. Without them the comparison
+      # passes on a database that is complete by every structural count and
+      # still refuses the application role — see the restore step above.
       - name: Compare the source and the restored copy
         run: |
           q="select (select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE')
                  || ' ' || (select count(*) from pg_indexes where schemaname='public')
                  || ' ' || (select count(*) from pg_policies where schemaname='public')
-                 || ' ' || (select count(*) from information_schema.routines where routine_schema='public')"
-          SRC=$(psql "$SRC_URL" -tAc "$q")
-          DST=$(psql "$DST_URL" -tAc "$q")
-          echo "source   (tables indexes policies routines): $SRC"
-          echo "restored (tables indexes policies routines): $DST"
+                 || ' ' || (select count(*) from information_schema.routines where routine_schema='public')
+                 || ' ' || (select count(*) from information_schema.role_table_grants where grantee='jarvis_app')"
+          SRC=$("$PG_BIN_DIR/psql" "$SRC_URL" -tAc "$q")
+          DST=$("$PG_BIN_DIR/psql" "$DST_URL" -tAc "$q")
+          echo "source   (tables indexes policies routines grants): $SRC"
+          echo "restored (tables indexes policies routines grants): $DST"
           if [ "$SRC" != "$DST" ]; then
-            echo "::error::restored schema does not match the source — the dump is not a usable backup"
+            echo "::error::restored database does not match the source — the dump is not a usable backup"
             exit 1
           fi
           TABLES=${SRC%% *}
+          GRANTS=${SRC##* }
           if [ "$TABLES" -lt 100 ]; then
             echo "::error::only $TABLES tables on both sides — the migrations did not run, so this proved nothing"
             exit 1
           fi
-          PROBE=$(psql "$DST_URL" -tAc "select name from tenants where slug='dr-roundtrip-probe'")
+          if [ "$GRANTS" -lt 100 ]; then
+            echo "::error::only $GRANTS grants to jarvis_app on both sides — equality here would be two equally broken databases"
+            exit 1
+          fi
+          PROBE=$("$PG_BIN_DIR/psql" "$DST_URL" -tAc "select name from tenants where slug='dr-roundtrip-probe'")
           echo "probe row recovered: '$PROBE'"
           if [ "$PROBE" != "DR round-trip probe" ]; then
             echo "::error::the probe row did not survive the round trip — schema restored, data did not"
+            exit 1
+          fi
+
+      # The assertion that matters most: can the role the request path uses
+      # actually read the restored data? Counts can all match and this still
+      # fail, which is how the privilege gap was found.
+      - name: Read the restored database as the application role
+        run: |
+          ROWS=$("$PG_BIN_DIR/psql" "postgres://jarvis_app@localhost:5432/denver_restored" \
+            -tAc "select count(*) from tenants")
+          echo "jarvis_app reads tenants in the restored database: $ROWS row(s)"
+          if [ "$ROWS" != "1" ]; then
+            echo "::error::the application role cannot read the restored database, or the probe row is missing — restored, but not recovered"
             exit 1
           fi

@@ -36,10 +36,28 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import {
   resolveBackupConfig, backupObjectKey, verifyDumpArchive, checkDumpClientVersion,
+  describeMisconfiguration, formatPgFailure,
   type BackupConfig,
 } from './logicalBackup'
 
-const run = promisify(execFile)
+const execFileAsync = promisify(execFile)
+
+/**
+ * Every PostgreSQL binary call goes through here. A bare execFile rejection
+ * carries the full argv in its `message`, and argv carries DATABASE_URL — see
+ * formatPgFailure. Nothing in this file may call execFileAsync directly.
+ */
+async function run(
+  binName: string,
+  args: string[],
+  opts?: { maxBuffer?: number },
+): Promise<{ stdout: string }> {
+  try {
+    return await execFileAsync(bin(binName), args, opts ?? {})
+  } catch (err) {
+    throw formatPgFailure(binName, err)
+  }
+}
 
 interface Args { noUpload: boolean; outPath: string | null }
 
@@ -77,22 +95,28 @@ async function serverMajorVersion(databaseUrl: string): Promise<number> {
 
 async function takeDump(databaseUrl: string, outPath: string): Promise<number> {
   const serverMajor = await serverMajorVersion(databaseUrl)
-  const { stdout: versionOut } = await run(bin('pg_dump'), ['--version'])
+  const { stdout: versionOut } = await run('pg_dump', ['--version'])
   const versionCheck = checkDumpClientVersion(versionOut, serverMajor)
   if (!versionCheck.ok) throw new Error(versionCheck.reason)
   log(`server is PostgreSQL ${serverMajor}; ${versionOut.trim()}`)
 
-  // --no-owner/--no-privileges: the dump must restore into a fresh database
-  // whose roles differ from production's, which is the whole point of having it.
-  // The connection string goes in argv, not a shell string: execFile does not
-  // spawn a shell, so it is never interpolated into a command line anywhere.
-  await run(bin('pg_dump'), [
-    '--format=custom', '--compress=9', '--no-owner', '--no-privileges',
+  // The archive is COMPLETE: no --no-owner, no --no-privileges. Those are
+  // restore-time filters, and taking them at dump time throws the information
+  // away permanently. Measured on this schema: dumping with --no-privileges
+  // drops all 964 GRANTs to the app role, and a database restored from such an
+  // archive answers `permission denied for table tenants` to the role the
+  // request path actually uses — while looking complete by every count CI
+  // compares. `npm run db:migrate` cannot repair it either, because
+  // schema_migrations restores with all 90 rows and the runner reports
+  // "up to date". pg_restore --no-owner (and --no-privileges, where the target
+  // cluster has no matching roles) recovers the portability at restore time.
+  await run('pg_dump', [
+    '--format=custom', '--compress=9',
     `--file=${outPath}`, `--dbname=${databaseUrl}`,
   ], { maxBuffer: 16 * 1024 * 1024 })
 
   const { size } = await fs.stat(outPath)
-  const { stdout: toc } = await run(bin('pg_restore'), ['--list', outPath], { maxBuffer: 64 * 1024 * 1024 })
+  const { stdout: toc } = await run('pg_restore', ['--list', outPath], { maxBuffer: 64 * 1024 * 1024 })
   const verdict = verifyDumpArchive(size, toc)
   if (!verdict.ok) throw new Error(`refusing the archive: ${verdict.reason}`)
 
@@ -118,7 +142,11 @@ async function upload(config: BackupConfig, filePath: string, sizeBytes: number)
       Key: key,
       Body: createReadStream(filePath),
       ContentType: 'application/octet-stream',
-      // OPS-002: encryption at rest on every upload path, as api/files/storage.ts does.
+      // OPS-002: encryption at rest, as every other upload path asks for.
+      // Fixed, unlike storage.ts's S3_SSE override: there is one destination here
+      // and no reason to let configuration weaken it. Note what this does NOT do —
+      // it protects the object on the provider's disks, not against anyone holding
+      // the backup key pair. See runbook §8.2.
       ServerSideEncryption: 'AES256',
     },
   }).done()
@@ -141,10 +169,21 @@ async function main(): Promise<void> {
   if (args.noUpload) {
     const databaseUrl = (process.env['DATABASE_URL'] ?? '').trim()
     if (!databaseUrl) throw new Error('--no-upload still needs DATABASE_URL — there is nothing to dump without it')
+    // An explicit --out means the caller wants the file (the CI restore proof
+    // reads it back). Without one the dump is a throwaway, and leaving a
+    // world-readable copy of every tenant's data in /tmp is not acceptable.
+    const keep = args.outPath !== null
     const outPath = args.outPath ?? path.join(os.tmpdir(), 'denver-epc-verify.dump')
     log(`--no-upload: dumping and verifying to ${outPath}, nothing will be uploaded`)
-    await takeDump(databaseUrl, outPath)
-    log('dump and verification passed')
+    try {
+      await takeDump(databaseUrl, outPath)
+      log('dump and verification passed')
+      if (keep) {
+        log(`WARNING: ${outPath} holds every tenant's data, unencrypted. Delete it when done.`)
+      }
+    } finally {
+      if (!keep) await fs.rm(outPath, { force: true })
+    }
     return
   }
 
@@ -157,11 +196,7 @@ async function main(): Promise<void> {
 
   if (resolved.kind === 'misconfigured') {
     // Names only. Never values — these are credentials.
-    throw new Error(
-      `backup destination is partially configured: set [${resolved.present.join(', ')}], ` +
-      `missing [${resolved.missing.join(', ')}]. Refusing to exit cleanly: a backup that ` +
-      'silently does not run is worse than one that fails.',
-    )
+    throw new Error(describeMisconfiguration(resolved.present, resolved.missing))
   }
 
   // --out is a --no-upload affordance only; an upload run always stages the

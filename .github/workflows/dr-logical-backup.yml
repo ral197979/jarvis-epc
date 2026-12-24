@@ -7,7 +7,7 @@ name: DR — logical backup (pg_dump)
 #
 # INERT UNTIL ACTIVATED. With the BACKUP_BUCKET secret unset the job prints a
 # notice and stops, so merging this changes nothing operationally. Activation is
-# an owner action — see §7.7 of docs/DISASTER_RECOVERY_RUNBOOK_FLY_NEON.md.
+# an owner action — see §8.3 of docs/DISASTER_RECOVERY_RUNBOOK_FLY_NEON.md.
 #
 # Required repository secrets, once activated:
 #   BACKUP_BUCKET                 — the backup bucket's name
@@ -18,7 +18,7 @@ name: DR — logical backup (pg_dump)
 #
 # NOTE ON SCHEDULES: GitHub disables scheduled workflows in a repository with no
 # commit activity for 60 days, and does not announce it. A backup that silently
-# stopped is worse than none — §7.7 lists the check that catches it.
+# stopped is worse than none — §8.4 lists the check that catches it.
 
 on:
   workflow_dispatch: {}
@@ -40,16 +40,27 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      # Gate on ANY destination variable, not just the bucket. Keying on
+      # BACKUP_BUCKET alone fails open: set the key pair but mistype the bucket
+      # — one slip in §8.3 step 4, or during a rotation — and every step below
+      # is skipped, the runner's own anti-inert guard never executes, and the
+      # job reports success. A backup that is silently not running, and green,
+      # is the exact failure this workflow exists to avoid. Anything set at all
+      # means the runner decides, and the runner exits 1 on partial config.
       - name: Is a destination configured?
         id: gate
         env:
-          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_BUCKET:                ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_AWS_ACCESS_KEY_ID:     ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+          BACKUP_AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+          BACKUP_S3_ENDPOINT:           ${{ secrets.BACKUP_S3_ENDPOINT }}
         run: |
-          if [ -z "${BACKUP_BUCKET}" ]; then
-            echo '::notice::BACKUP_BUCKET is unset — logical backup is inert. DR gap G2b stays open until the owner provisions a bucket (runbook §7.7).'
-            echo 'configured=false' >> "$GITHUB_OUTPUT"
-          else
+          # Names only in the command text; the test prints nothing.
+          if [ -n "${BACKUP_BUCKET}${BACKUP_AWS_ACCESS_KEY_ID}${BACKUP_AWS_SECRET_ACCESS_KEY}${BACKUP_S3_ENDPOINT}" ]; then
             echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::No BACKUP_* secret is set — logical backup is inert. DR gap G2b stays open until the owner provisions a bucket: see section 8.3 of docs/DISASTER_RECOVERY_RUNBOOK_FLY_NEON.md.'
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@v4

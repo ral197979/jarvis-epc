@@ -186,3 +186,42 @@ export function checkDumpClientVersion(clientVersion: string, serverMajor: numbe
   }
   return { ok: true }
 }
+
+/**
+ * Human-readable account of a half-configured destination. Lives here, rather
+ * than in the runner, so a test can assert what it does and does not contain:
+ * it names VARIABLES, never values, because every one of them is a credential.
+ */
+export function describeMisconfiguration(present: string[], missing: string[]): string {
+  return (
+    `backup destination is partially configured: set [${present.join(', ')}], ` +
+    `missing [${missing.join(', ')}]. Refusing to exit cleanly: a backup that ` +
+    'silently does not run is worse than one that fails.'
+  )
+}
+
+/**
+ * Turn an execFile rejection into an error that is safe to print.
+ *
+ * Node builds `Error.message` as `Command failed: <file> <argv joined>`, and
+ * pg_dump's argv carries `--dbname=<DATABASE_URL>`. Printing that message — as
+ * the runner's top-level catch does — puts the production connection string,
+ * password included, into the terminal and the scrollback of whoever ran it.
+ * GitHub Actions would mask the secret; a local shell would not, and the
+ * runbook recommends `--no-upload` as a pre-migration step run locally.
+ *
+ * So: stderr and the exit code only. pg_dump's diagnostics are in stderr, which
+ * does not repeat argv, so nothing diagnostic is lost.
+ */
+export function formatPgFailure(binName: string, err: unknown): Error {
+  const e = err as { code?: number | string; stderr?: string; signal?: string } | undefined
+  const stderr = (e?.stderr ?? '').trim()
+  const status =
+    e?.signal      ? `killed by ${e.signal}`
+    : e?.code !== undefined ? `exited ${e.code}`
+    : 'failed'
+  return new Error(
+    `${binName} ${status}${stderr ? `: ${stderr}` : ' with no diagnostic output'} ` +
+    '(argv withheld: it carries DATABASE_URL)',
+  )
+}
