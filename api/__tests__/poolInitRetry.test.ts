@@ -84,7 +84,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** Drive the fake clock far enough to cover every backoff and probe timeout. */
+/**
+ * Drive the fake clock far enough to cover every backoff and probe timeout.
+ *
+ * Call order matters: attach the expectation to initPool()'s promise BEFORE
+ * advancing the clock. Advancing first lets the promise settle while nothing is
+ * handling it, which Node reports as an unhandled rejection - vitest then exits
+ * non-zero while still printing "Test Files 1 passed", so it is easy to miss.
+ */
 const runOut = () => vi.advanceTimersByTimeAsync(60_000)
 
 describe('initPool retries a transient connect failure', () => {
@@ -94,9 +101,9 @@ describe('initPool retries a transient connect failure', () => {
       return okClient()
     }
     const { initPool, poolHealthy } = await freshPool()
-    const p = initPool()
+    const settled = expect(initPool()).resolves.toBeUndefined()
     await runOut()
-    await expect(p).resolves.toBeUndefined()
+    await settled
     expect(state.attempts).toBe(2)
     expect(poolHealthy()).toBe(true)
   })
@@ -104,9 +111,9 @@ describe('initPool retries a transient connect failure', () => {
   it('gives up after a bounded number of attempts rather than retrying forever', async () => {
     state.onConnect = async () => { throw pgErr('ECONNREFUSED', 'connection refused') }
     const { initPool } = await freshPool()
-    const p = initPool()
+    const settled = expect(initPool()).rejects.toThrow(/connection refused/)
     await runOut()
-    await expect(p).rejects.toThrow(/connection refused/)
+    await settled
     expect(state.attempts).toBe(3)
   })
 
@@ -118,9 +125,9 @@ describe('initPool retries a transient connect failure', () => {
     // precisely the DR restore G14 was found in.
     state.onConnect = async () => { throw pgErr('28P01', 'password authentication failed') }
     const { initPool } = await freshPool()
-    const p = initPool()
+    const settled = expect(initPool()).rejects.toThrow(/password authentication failed/)
     await runOut()
-    await expect(p).rejects.toThrow(/password authentication failed/)
+    await settled
     expect(state.attempts).toBe(3)
   })
 })
@@ -135,9 +142,9 @@ describe('initPool bounds the startup probe', () => {
       release: (err?: unknown) => { state.released.push(err ?? null) },
     })
     const { initPool } = await freshPool()
-    const p = initPool()
+    const settled = expect(initPool()).rejects.toThrow(/startup probe exceeded/)
     await runOut()
-    await expect(p).rejects.toThrow(/startup probe exceeded/)
+    await settled
     expect(state.attempts).toBe(3)
   })
 })
@@ -153,9 +160,9 @@ describe('initPool does not leak or recycle a bad client', () => {
       release: (err?: unknown) => { state.released.push(err ?? null) },
     })
     const { initPool } = await freshPool()
-    const p = initPool()
+    const settled = expect(initPool()).rejects.toThrow(/probe exploded/)
     await runOut()
-    await expect(p).rejects.toThrow(/probe exploded/)
+    await settled
     expect(state.attempts).toBe(3)
     expect(state.released).toHaveLength(3)
     expect(state.released.every(e => e instanceof Error)).toBe(true)
