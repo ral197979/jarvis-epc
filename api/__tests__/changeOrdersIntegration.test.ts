@@ -82,6 +82,8 @@ describeIt('change orders, against a real database', () => {
     request(app).post(`/api/v1/projects/${projectId}/change-orders`).send(body)
   const act = (id: string, verb: string, body: Record<string, unknown> = {}) =>
     request(app).post(`/api/v1/change-orders/${id}/${verb}`).send(body)
+  const costs = async (projectId: string) =>
+    (await request(app).get(`/api/v1/projects/${projectId}/cost-control`)).body.snapshot
 
   it('numbers a new project from 1 and saves what was entered', async () => {
     const first = await create(NEW_PRJ, {
@@ -97,7 +99,7 @@ describeIt('change orders, against a real database', () => {
     expect(second.body.changeOrder.coNumber).toBe(2)
   })
 
-  it('goes from draft to approved, and records the cost', async () => {
+  it('goes from draft to approved, raising the budget but not the actual cost', async () => {
     const { body } = await create(NEW_PRJ, { title: 'Added UPS', costImpact: 80000, scheduleImpactDays: 3 })
     const id = body.changeOrder.id as string
 
@@ -114,13 +116,17 @@ describeIt('change orders, against a real database', () => {
     expect(approved.status).toBe(200)
     expect(approved.body.changeOrder).toMatchObject({ status: 'approved', reviewedBy: OWNER, reviewNotes: 'Agreed on site' })
 
-    const { rows } = await query(`SELECT amount FROM evm_actuals WHERE tenant_id=$1 AND description LIKE '%' || $2 || '%'`, [TENANT, id])
-    expect(rows.map(r => Number(r['amount']))).toEqual([85000])
+    // An approval is agreed money, not spent money. Actual cost comes from cost
+    // entries, timesheets and recorded actuals.
+    expect(await costs(NEW_PRJ)).toMatchObject({ approvedCo: 85000, revisedBudget: 85000, acwp: 0 })
 
     const summary = await request(app).get(`/api/v1/projects/${NEW_PRJ}/change-orders/summary`)
     expect(summary.body.summary).toMatchObject({ approvedCostImpact: 85000, approvedScheduleImpact: 3 })
     const listed = await request(app).get(`/api/v1/projects/${NEW_PRJ}/change-orders?status=approved&type=scope_time_cost`)
     expect(listed.body.items.map((c: { id: string }) => c.id)).toEqual([id])
+
+    expect((await act(id, 'void')).status).toBe(200)
+    expect(await costs(NEW_PRJ)).toMatchObject({ approvedCo: 0, revisedBudget: 0, acwp: 0 })
   })
 
   it('can be rejected, then voided', async () => {
@@ -151,7 +157,6 @@ describeIt('change orders, against a real database', () => {
 
   it('shows the latest ones on the cost dashboard once there are more than nine', async () => {
     for (let i = 13; i <= 22; i++) await create(BUSY_PRJ, { title: `Change ${i}` })
-    const { body } = await request(app).get(`/api/v1/projects/${BUSY_PRJ}/cost-control`)
-    expect(body.snapshot.recentCOs.map((c: { coNumber: number }) => c.coNumber)).toEqual([22, 21, 20, 19, 18, 17, 16, 15, 14, 13])
+    expect((await costs(BUSY_PRJ)).recentCOs.map((c: { coNumber: number }) => c.coNumber)).toEqual([22, 21, 20, 19, 18, 17, 16, 15, 14, 13])
   })
 })

@@ -2,12 +2,12 @@
  * Denver Engineering — Change Order Service (v10.7.0)
  * ─────────────────────────────────────────────────────
  * Change orders track scope/cost/time deviations from the original contract.
- * Approved COs update the project's EVM baseline BAC via cost_impact.
+ * An approved CO raises the revised budget, which readers work out from the
+ * status here. It is agreed money, not spent money, so it is never an actual cost.
  *
  * Workflow: draft → submitted → approved | rejected → (void)
  */
 import { tenantQuery, tenantTransaction } from '../../db/pool'
-import { slog } from '../../../src/modules/observability/index'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -225,15 +225,7 @@ export async function approveChangeOrder(
      RETURNING *`,
     [id, tenantId, userId, reviewNotes ?? null],
   )
-  if (!res.rows[0]) return null
-  const co = _map(res.rows[0])
-
-  // Update EVM baseline BAC if there is a cost impact
-  if (co.costImpact !== 0) {
-    await _applyEvmBacAdjustment(tenantId, co.projectId, co.id, co.costImpact)
-  }
-
-  return co
+  return res.rows[0] ? _map(res.rows[0]) : null
 }
 
 export async function rejectChangeOrder(
@@ -356,50 +348,6 @@ export async function getChangeOrderSummary(
     pendingCostImpact:      Number(r['pending_cost_impact']),
     approvedScheduleImpact: Number(r['approved_schedule_impact']),
   }
-}
-
-// ─── EVM BAC adjustment ───────────────────────────────────────────────────────
-
-async function _applyEvmBacAdjustment(
-  tenantId: string,
-  projectId: string,
-  changeOrderId: string,
-  costImpact: number,
-): Promise<void> {
-  // AUDIT-P0-04: this used to INSERT into evm_actuals with four columns
-  // (baseline_id, wbs_code, period_start, period_end, actual_cost) that don't
-  // exist on the real table (api/db/migrations/053_evm.sql:76-87 defines
-  // wbs_entry_id, period_date, amount) — the insert threw on every approved
-  // change order with a nonzero cost impact. Fixed to use the real columns.
-  //
-  // evm_actuals.amount has CHECK (amount >= 0) — it models ACWP (actual cost
-  // incurred), not a signed BAC delta. A cost-increase CO (costImpact > 0)
-  // maps cleanly onto that as a project-level actual with no specific WBS
-  // entry (wbs_entry_id left NULL — schema allows it, ON DELETE SET NULL).
-  // A credit CO (costImpact < 0) has no clean home in evm_actuals as-is; a
-  // negative "actual cost" would violate the CHECK constraint and misrepresent
-  // the data. Recording BAC credits (and BAC adjustments in general, properly,
-  // instead of as a synthetic "actual") is a product/schema decision beyond
-  // this fix's scope — skipped with a log line rather than silently
-  // corrupting data or crashing the approval.
-  if (costImpact <= 0) {
-    slog('WARN', 'changeOrders', '[evm-bac-adjustment] skipped — evm_actuals cannot represent a non-positive cost impact', {
-      tenantId, projectId, changeOrderId, costImpact,
-    })
-    return
-  }
-
-  await tenantQuery(tenantId,
-    `INSERT INTO evm_actuals
-       (tenant_id, project_id, period_date, amount, description)
-     VALUES ($1,$2,$3,$4,$5)`,
-    [
-      tenantId, projectId,
-      new Date().toISOString().slice(0, 10),
-      costImpact,
-      `Change order adjustment (CO ID: ${changeOrderId})`,
-    ],
-  )
 }
 
 // ─── Mappers ──────────────────────────────────────────────────────────────────
