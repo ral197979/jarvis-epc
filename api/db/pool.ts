@@ -21,7 +21,7 @@
 
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg'
 import { slog } from '../../src/modules/observability/index'
-import { flushErrorTracking } from '../services/observability/errorTracking'
+import { captureError, flushErrorTracking } from '../services/observability/errorTracking'
 
 // ─── Build pool config ────────────────────────────────────────────────────────
 
@@ -98,30 +98,131 @@ _pool.on('error', (err) => {
 
 let _poolReady = false
 
+/**
+ * Attempts for the initial connect, the waits between them, and the cap on the
+ * startup probe query.
+ *
+ * DR gap G14: two production `npm run db:migrate` runs failed here, and a third
+ * minutes later, with nothing changed, succeeded. The cause was never found.
+ * Two hypotheses were investigated and both disproven - DB_SSL was irrelevant
+ * (the Neon URI already carries sslmode=require, and DB_SSL=true actually
+ * DISABLES certificate verification) and cold starts connect in 3-6s, 4 of 4
+ * (runbook section 7.4).
+ *
+ * So this does NOT claim to fix G14, and the gap stays open. It makes a
+ * transient failure survivable rather than fatal, and records what failed.
+ *
+ * PROBE_TIMEOUT_MS exists because connectionTimeoutMillis bounds only
+ * _pool.connect(); client.query() is unbounded, and nothing in this repo sets
+ * statement_timeout or query_timeout. A half-open socket - TLS completes, then
+ * the session goes silent - would otherwise hang the probe on TCP retransmit
+ * for minutes. server.ts binds its port only AFTER initPool(), so that hang
+ * would burn fly.toml's 60s health-check grace_period and fail the deploy: the
+ * exact outcome the bound below is meant to prevent. It is deliberately NOT the
+ * pool-wide query_timeout, which would also cap every request and every
+ * migration DDL (migrate.ts runs `client.query(sql)` on this pool) and so could
+ * kill a long migration mid-deploy.
+ *
+ * Worst case is therefore bounded at 3 x max(5s connect, 5s probe) + 1s + 3s
+ * backoff, about 19s, inside the 60s grace period. Measured at 19,386 ms
+ * against a blackhole address.
+ */
+const INIT_ATTEMPTS = 3
+const INIT_BACKOFF_MS = [1_000, 3_000]
+const PROBE_TIMEOUT_MS = 5_000
+
 export async function initPool(): Promise<void> {
-  try {
-    const client = await _pool.connect()
-    const result = await client.query<{ now: Date }>('SELECT NOW() AS now')
-    client.release()
-    _poolReady = true
-    slog('INFO', 'db', '[pool] PostgreSQL connected', {
-      time: result.rows[0]?.now?.toISOString() ?? 'unknown',
-      host: (poolConfig as Record<string, unknown>)['host'] ?? 'via DATABASE_URL',
-    })
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    slog('ERROR', 'db', '[pool] Failed to connect to PostgreSQL', { message: msg })
-    if (process.env['NODE_ENV'] === 'production') {
-      // AUDIT-P0-09: slog's underlying console.error is synchronous so this
-      // specific line isn't at risk of the pino-transport loss the audit
-      // flagged elsewhere, but the failure never reached Sentry/error
-      // tracking before this — flush it so it does, on the same bounded
-      // timeout as every other fatal exit path.
-      await flushErrorTracking(2000)
-      process.exit(1)
+  let lastErr: unknown
+  let attempt = 0
+
+  while (attempt < INIT_ATTEMPTS) {
+    attempt += 1
+    try {
+      const client = await _pool.connect()
+      let time = 'unknown'
+      let probeErr: Error | undefined
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        const result = await Promise.race([
+          client.query<{ now: Date }>('SELECT NOW() AS now'),
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(
+              () => reject(new Error(`startup probe exceeded ${PROBE_TIMEOUT_MS}ms`)),
+              PROBE_TIMEOUT_MS,
+            )
+          }),
+        ])
+        time = result.rows[0]?.now?.toISOString() ?? 'unknown'
+      } catch (err) {
+        probeErr = err instanceof Error ? err : new Error(String(err))
+        throw err
+      } finally {
+        if (timer) clearTimeout(timer)
+        // release() moved into a finally because the retry can now reach this
+        // path more than once; previously a throwing probe leaked the client
+        // once and the process was exiting anyway.
+        //
+        // The error is passed on purpose, which destroys the client instead of
+        // returning it. A client that just failed to answer SELECT NOW() is
+        // suspect, and on a probe timeout its query is still in flight, so
+        // handing it back would poison the idle pool. It also stops the next
+        // attempt from being handed the same idle session back and repeating
+        // the identical failure - a retry onto a session-sticky fault is no
+        // retry at all. Outside startup this trade would be wrong: there,
+        // destroying a healthy connection over one server-side SQLSTATE costs
+        // more than it saves.
+        client.release(probeErr)
+      }
+      _poolReady = true
+      slog('INFO', 'db', attempt > 1
+        ? `[pool] PostgreSQL connected on attempt ${attempt}/${INIT_ATTEMPTS} (DR G14: a retry was needed)`
+        : '[pool] PostgreSQL connected', {
+        time,
+        host: (poolConfig as Record<string, unknown>)['host'] ?? 'via DATABASE_URL',
+        ...(attempt > 1 ? { attempt, of: INIT_ATTEMPTS } : {}),
+      })
+      return
+    } catch (err) {
+      lastErr = err
+      const msg = err instanceof Error ? err.message : String(err)
+      const code = (err as { code?: string } | undefined)?.code
+
+      if (attempt >= INIT_ATTEMPTS) break
+
+      const waitMs = INIT_BACKOFF_MS[attempt - 1]
+      // The detail goes in the MESSAGE, not the data argument: slog() logs only
+      // `[JARVIS:<category>] <msg>` to the console and puts `data` in a
+      // 200-entry in-memory array that nothing drains and process.exit(1)
+      // destroys. Fields passed as data are invisible in `fly logs`, which is
+      // the actual reason the first two G14 failures left nothing to diagnose.
+      slog('WARN', 'db',
+        `[pool] connect attempt ${attempt}/${INIT_ATTEMPTS} failed (${code ?? 'no code'}): ${msg} — retrying in ${waitMs}ms`,
+        { attempt, of: INIT_ATTEMPTS, waitMs, ...(code ? { code } : {}) })
+      await new Promise(resolve => setTimeout(resolve, waitMs))
     }
-    throw err
   }
+
+  const msg = lastErr instanceof Error ? lastErr.message : String(lastErr)
+  const code = (lastErr as { code?: string } | undefined)?.code
+  slog('ERROR', 'db',
+    `[pool] Failed to connect to PostgreSQL after ${attempt}/${INIT_ATTEMPTS} attempts (${code ?? 'no code'}): ${msg}`,
+    { attempt, of: INIT_ATTEMPTS, ...(code ? { code } : {}) })
+  if (process.env['NODE_ENV'] === 'production') {
+    // AUDIT-P0-09: slog's underlying console.error is synchronous so this
+    // specific line isn't at risk of the pino-transport loss the audit
+    // flagged elsewhere, but the failure never reached Sentry/error
+    // tracking before this — flush it so it does, on the same bounded
+    // timeout as every other fatal exit path.
+    //
+    // The flush alone did not achieve that: nothing here ever enqueued the
+    // error, Sentry.init does not enable captureConsoleIntegration, and so
+    // flushErrorTracking() was flushing an empty queue. captureError() is what
+    // actually puts the failure in front of a human.
+    captureError(lastErr, { route: 'initPool' })
+    await flushErrorTracking(2000)
+    process.exit(1)
+  }
+  throw lastErr
 }
 
 // ─── Query helpers ────────────────────────────────────────────────────────────
