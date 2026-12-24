@@ -172,6 +172,9 @@ import { subcontractsRouter           } from './routes/subcontracts'            
 import { meetingsRouter               } from './routes/meetings'                                           // v10.9.0: Meeting Minutes
 import { costControlRouter            } from './routes/costControl'                                         // v10.10.0: Cost Control Dashboard
 import { costEntryRouter              } from './routes/costEntry'                                            // v10.11.0: Field Cost Entry
+import { hazopRouter } from './routes/hazop'
+import { closeoutRouter } from './routes/closeout'
+import { contractAdminRouter } from './routes/contractAdmin'
 import { proposalsRouter              } from './routes/proposals'                                            // v10.12.0: Proposals & Bid Pipeline
 import { teamRouter                   } from './routes/team'                                                 // v10.13.0: Team & Workforce
 import { notificationsRouter          } from './routes/notifications'                                        // v10.14.0: Notifications
@@ -630,6 +633,9 @@ app.use('/api/v1',                      subcontractsRouter)      // v10.8.0: Bid
 app.use('/api/v1',                      meetingsRouter)          // v10.9.0: Meeting Minutes
 app.use('/api/v1',                      costControlRouter)       // v10.10.0: Cost Control Dashboard
 app.use('/api/v1',                      costEntryRouter)         // v10.11.0: Field Cost Entry
+app.use('/api/v1',                      hazopRouter)
+app.use('/api/v1',                      closeoutRouter)
+app.use('/api/v1',                      contractAdminRouter)
 app.use('/api/v1',                      proposalsRouter)         // v10.12.0: Proposals & Bid Pipeline
 app.use('/api/v1',                      teamRouter)              // v10.13.0: Team & Workforce
 app.use('/api/v1',                      notificationsRouter)     // v10.14.0: Notifications

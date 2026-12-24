@@ -173,7 +173,20 @@ describe('§44 every mutation pending at entry is accounted for', () => {
   it('closes the entry arithmetic exactly', () => {
     const ENTRY = 178
     /** Routes this slice CREATED — they were never in the 178 and must not be subtracted from it. */
-    const ADDED = new Set(['payApplications.ts router.POST /pay-applications/:id/submit'])
+    const ADDED = new Set([
+      'payApplications.ts router.POST /pay-applications/:id/submit',
+      // EPC lifecycle
+      'contractAdmin.ts router.POST /projects/:projectId/securities',
+      'contractAdmin.ts router.POST /projects/:projectId/claims',
+      'contractAdmin.ts router.POST /claims/:id/submit',
+      'contractAdmin.ts router.PUT /projects/:projectId/delay-damages',
+      'proposals.ts proposalsRouter.PATCH /proposals/:id/bid',
+      'proposals.ts proposalsRouter.POST /proposals/:id/stage',
+      'proposals.ts proposalsRouter.POST /proposals/:id/log',
+      'proposals.ts proposalsRouter.POST /proposals/:id/log/:entryId/answer',
+      'proposals.ts proposalsRouter.POST /proposals/:id/request-review',
+      'proposals.ts proposalsRouter.POST /proposals/:id/offers',
+    ])
 
     const highSensitivityProtected = HIGH_SENSITIVITY_MUTATIONS
       .filter(m => !UNREGISTERED_MUTATION_DECISIONS.some(u => key(u) === key(m)))
@@ -188,7 +201,8 @@ describe('§44 every mutation pending at entry is accounted for', () => {
     // Phase 2C-2A added DELETE /projects/:id (D4) to the registry and closed
     // POST /commissioning/credits (D3), so protected moves 93 -> 94 and
     // escalations resolved 7 -> 8. The two hybrid IoT routes stay pending.
-    expect(HIGH_SENSITIVITY_MUTATIONS.length, 'registry size, including the D1 submit route').toBe(99)
+    // EPC lifecycle: +10 new writes (six on a bid, four on contract records).
+    expect(HIGH_SENSITIVITY_MUTATIONS.length, 'registry size, including the D1 submit route').toBe(109)
     expect(highSensitivityProtected).toBe(94)
     expect(newlyConsequential).toBe(2)
     expect(unregisteredProtected).toBe(4)
@@ -248,7 +262,11 @@ describe('§44 every mutation pending at entry is accounted for', () => {
 
     // The added route must actually exist and be guarded, or the exclusion above
     // would be a way to hide an unprotected endpoint.
-    for (const k of ADDED) expect(byKey.get(k)?.capability, `${k} missing or unguarded`).toBe('cost.write')
+    for (const k of ADDED) {
+      const declared = HIGH_SENSITIVITY_MUTATIONS.find(m => key(m) === k)?.capability
+      expect(declared, `${k} is not registered`).toBeTruthy()
+      expect(byKey.get(k)?.capability, `${k} missing or unguarded`).toBe(declared)
+    }
   })
 
   it('accounts for all 28 entry unregistered-domain mutations, with no unexplained residual', () => {
@@ -315,7 +333,8 @@ describe('§37 the registry explains reality rather than manufacturing a metric'
   it('leaves the Phase 2C-1 delivery perimeter untouched', () => {
     const broken = PROJECT_DELIVERY_MUTATIONS.filter(m => !byKey.get(key(m))?.capability).map(key)
     expect(broken, `Phase 2C-1 guards lost:\n  ${broken.join('\n  ')}`).toEqual([])
-    expect(PROJECT_DELIVERY_MUTATIONS.length).toBe(112)
+    // EPC lifecycle: +27 new writes.
+    expect(PROJECT_DELIVERY_MUTATIONS.length).toBe(139)
   })
 })
 

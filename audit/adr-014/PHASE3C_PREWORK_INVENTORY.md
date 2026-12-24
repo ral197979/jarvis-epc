@@ -1,6 +1,6 @@
 # ADR-014 — Phase-3C pre-work: machine-derived scope inventory
 
-**Generated from checked-in source at `5799a4a82946e6d9ca078078610e704d721b3df1`.**
+**Generated from checked-in source at `cab190887b866670457dcd635c3468a78f951837`.**
 Regenerate with `node scripts/adr014/run-all.mjs`; output is byte-deterministic.
 
 > ## What this is
@@ -12,12 +12,12 @@ Regenerate with `node scripts/adr014/run-all.mjs`; output is byte-deterministic.
 > Functional authorization (ADR-014 Phase 2) and record scope (Phase 3) are both
 > read from source: the capability guard in force on each route, and whether the
 > handler calls the canonical record-scope layer. At this commit
-> `749` endpoints carry a capability guard and
-> `370` enforce record scope.
+> `824` endpoints carry a capability guard and
+> `433` enforce record scope.
 
 ## 1. Join against the Phase-2 census
 
-The extractor derives **785 endpoint rows** from the mounted
+The extractor derives **860 endpoint rows** from the mounted
 route surface. The canonical census in
 `api/__tests__/helpers/endpointCensus.ts` derives 747, scanning `api/routes/`
 only. The difference is `api/auth/saml/samlRoutes.ts` — nine routes that
@@ -31,13 +31,13 @@ rows, and none is project-bound, so they do not affect any Phase-3 counter.
 
 | Source | Value |
 |---|---|
-| Endpoints (mounted) | 783 |
+| Endpoints (mounted) | 858 |
 | Endpoints (declared but never mounted) | 2 |
-| Route files | 103 |
-| `app.use` mounts parsed | 109 |
+| Route files | 106 |
+| `app.use` mounts parsed | 112 |
 | Extraction anomalies | 0 |
-| Tables parsed from migrations | 237 |
-| Service functions indexed | 1643 |
+| Tables parsed from migrations | 255 |
+| Service functions indexed | 1742 |
 
 ## 2. HOB §5 — every endpoint has exactly one project-scope disposition
 
@@ -45,13 +45,13 @@ rows, and none is project-bound, so they do not affect any Phase-3 counter.
 
 | Disposition | Endpoints | Of which mutations |
 |---|---|---|
-| `TENANT_GLOBAL` | 254 | 137 |
-| `PROJECT_CHILD_RECORD_ID` | 189 | 128 |
-| `PROJECT_CHILD_PATH_PROJECT` | 109 | 41 |
+| `TENANT_GLOBAL` | 262 | 144 |
+| `PROJECT_CHILD_RECORD_ID` | 227 | 163 |
+| `PROJECT_CHILD_PATH_PROJECT` | 131 | 52 |
 | `PROJECT_CHILD_TENANT_COLLECTION` | 50 | 0 |
+| `UNRESOLVED_DATA_ACCESS` | 41 | 21 |
+| `NO_PROJECT_PARENT` | 40 | 29 |
 | `PLATFORM_GLOBAL` | 40 | 18 |
-| `NO_PROJECT_PARENT` | 39 | 29 |
-| `UNRESOLVED_DATA_ACCESS` | 35 | 15 |
 | `SERVICE_BOUNDARY` | 31 | 17 |
 | `SELF_SCOPED` | 16 | 9 |
 | `PROJECT_CHILD_BODY_PROJECT` | 13 | 13 |
@@ -65,35 +65,35 @@ Dispositions are assigned by an ordered rule list in
 `scripts/adr014/classify-scope.mjs`; each registry entry records the rule that
 fired in `dispositionReason`, so a verdict can be argued with.
 
-`UNRESOLVED_DATA_ACCESS` (35) is deliberately **not**
+`UNRESOLVED_DATA_ACCESS` (41) is deliberately **not**
 folded into `NO_PROJECT_PARENT`: for these routes no table could be resolved, so
 their project relationship is *unknown*, not *absent*. Per HOB §64 they are
 deferred for a scope model, not closed.
 
 ## 3. The headline finding
 
-**177 of the 185 project-bound mutations carry no project
+**221 of the 231 project-bound mutations carry no project
 predicate anywhere in their SQL.** They are constrained by `tenant_id` alone.
 
-Combined with the guard census — 752
-of 785 endpoints are authenticate-only, with no role or capability
+Combined with the guard census — 827
+of 860 endpoints are authenticate-only, with no role or capability
 gate — any authenticated member of a tenant can mutate project records in
 projects they have no relationship to. This is the gap ADR-014 Phase 3C exists to
 close, now measured rather than asserted.
 
 | Operation | Project-bound | With a project predicate in SQL |
 |---|---|---|
-| `READ_COLLECTION` | 115 | 0 |
-| `MUTATION_CREATE` | 85 | 7 |
-| `READ_DIRECT_ID` | 65 | 0 |
-| `MUTATION_UPDATE` | 46 | 0 |
-| `MUTATION_CONSEQUENTIAL` | 31 | 0 |
-| `MUTATION_DELETE` | 23 | 1 |
+| `READ_COLLECTION` | 126 | 0 |
+| `MUTATION_CREATE` | 105 | 9 |
+| `READ_DIRECT_ID` | 68 | 0 |
+| `MUTATION_UPDATE` | 55 | 0 |
+| `MUTATION_CONSEQUENTIAL` | 41 | 0 |
+| `MUTATION_DELETE` | 30 | 1 |
 
 ## 4. HOB §9 — direct-ID read inventory
 
-65 project-bound direct-ID reads, of
-138 direct-ID reads overall. The three surfaces HOB §8 names as
+68 project-bound direct-ID reads, of
+143 direct-ID reads overall. The three surfaces HOB §8 names as
 mandatory Phase-3C candidates are all present, and every method on those paths is
 confirmed unscoped:
 
@@ -108,7 +108,7 @@ confirmed unscoped:
 | POST | `/api/v1/punch-lists/:id/items` | `actions` | DIRECT_COLUMN | **no** |
 
 HOB §9 asks whether more identical bypasses exist beyond those three. They do:
-**65** project-bound direct-ID reads in total, none of which scope by
+**68** project-bound direct-ID reads in total, none of which scope by
 project. The full list is in `scope-classification.json`; the first 20:
 
 | Method | Path | Table | Guards |
@@ -120,6 +120,7 @@ project. The full list is in `scope-classification.json`; the first 20:
 | GET | `/api/v1/ask/chunks/:id` | `knowledge_chunks` | requireAuth + requireTenant |
 | GET | `/api/v1/ask/sessions/:id` | `chat_sessions` | requireAuth + requireTenant |
 | GET | `/api/v1/bid-packages/:id` | `bid_packages` | requireAuth + requireTenant |
+| GET | `/api/v1/bid-packages/:id/evaluation` | `bid_packages` | requireAuth + requireTenant |
 | GET | `/api/v1/bid-packages/:id/submissions` | `bid_submissions` | requireAuth + requireTenant |
 | GET | `/api/v1/bim-models/:id` | `bim_models` | requireAuth + requireTenant |
 | GET | `/api/v1/bim-models/:id/viewer-token` | `bim_models` | requireAuth + requireTenant |
@@ -132,12 +133,11 @@ project. The full list is in `scope-classification.json`; the first 20:
 | GET | `/api/v1/commissioning/packs/:id/download/:format` | `commissioning_packs` | requireAuth + requireTenant |
 | GET | `/api/v1/compliance-tasks/:id` | `compliance_tasks` | requireAuth + requireTenant |
 | GET | `/api/v1/contracts/:id` | `contracts` | requireAuth + requireTenant |
-| GET | `/api/v1/cost-entries/:id` | `cost_entries` | requireAuth + requireTenant |
 
 ## 5. HOB §7 / §20 — project-bound consequential transitions
 
-31 project-bound consequential transitions were derived by matching
-transition verbs against the final path segment. **31 of 31 carry no role
+41 project-bound consequential transitions were derived by matching
+transition verbs against the final path segment. **41 of 41 carry no role
 gate at all** — authenticate-only approval of commercially consequential objects.
 
 | Method | Path | Table | Role gate |
@@ -149,13 +149,16 @@ gate at all** — authenticate-only approval of commercially consequential objec
 | POST | `/api/v1/change-orders/:id/reject` | `change_orders` | **none** |
 | POST | `/api/v1/change-orders/:id/submit` | `change_orders` | **none** |
 | POST | `/api/v1/change-orders/:id/void` | `change_orders` | **none** |
+| POST | `/api/v1/claims/:id/submit` | `claims` | **none** |
 | POST | `/api/v1/compliance-tasks/:id/complete` | `compliance_tasks` | **none** |
 | POST | `/api/v1/compliance-tasks/:id/waive` | `compliance_tasks` | **none** |
 | POST | `/api/v1/cost-entries/:id/post` | `cost_entries` | **none** |
 | POST | `/api/v1/cost-entries/:id/void` | `cost_entries` | **none** |
 | POST | `/api/v1/daily-logs/:id/approve` | `daily_logs` | **none** |
 | POST | `/api/v1/daily-logs/:id/submit` | `daily_logs` | **none** |
+| POST | `/api/v1/drawings/:id/issue` | `drawings` | **none** |
 | POST | `/api/v1/estimates/:id/approve` | `estimates` | **none** |
+| POST | `/api/v1/hazop-items/:id/close` | `hazop_items` | **none** |
 | POST | `/api/v1/inspections/:id/complete` | `inspections` | **none** |
 | POST | `/api/v1/meetings/:id/archive` | `meetings` | **none** |
 | POST | `/api/v1/meetings/:id/publish` | `meetings` | **none** |
@@ -164,10 +167,17 @@ gate at all** — authenticate-only approval of commercially consequential objec
 | POST | `/api/v1/projects/:id/close` | `projects` | **none** |
 | POST | `/api/v1/punch-items/:id/close` | `punch_items` | **none** |
 | POST | `/api/v1/purchase-orders/:id/approve` | `purchase_orders` | **none** |
+| POST | `/api/v1/purchase-orders/:id/cancel` | `purchase_orders` | **none** |
+| POST | `/api/v1/purchase-orders/:id/issue` | `purchase_orders` | **none** |
 | POST | `/api/v1/risks/:id/close` | `risks` | **none** |
+| POST | `/api/v1/safety/jhas/:id/approve` | `jhas` | **none** |
+| POST | `/api/v1/safety/permits/:id/close` | `work_permits` | **none** |
+| POST | `/api/v1/safety/permits/:id/issue` | `work_permits` | **none** |
+| POST | `/api/v1/safety/permits/:id/reject` | `work_permits` | **none** |
 | POST | `/api/v1/sc-invoices/:id/approve` | `subcontract_invoices` | **none** |
 | POST | `/api/v1/sc-invoices/:id/reject` | `subcontract_invoices` | **none** |
 | POST | `/api/v1/sc-invoices/:id/submit` | `subcontract_invoices` | **none** |
+| POST | `/api/v1/securities/:id/release` | `project_securities` | **none** |
 | POST | `/api/v1/timesheets/:id/approve` | `cost_entries` | **none** |
 | POST | `/api/v1/timesheets/:id/reject` | `timesheets` | **none** |
 | POST | `/api/v1/timesheets/:id/submit` | `timesheets` | **none** |
@@ -183,11 +193,11 @@ be joined against the real registry (HOB §7) rather than used in its place.
 | Strategy | Tables | Meaning |
 |---|---|---|
 | `PROJECT_ROOT` | 1 | the `projects` table itself |
-| `DIRECT_COLUMN` | 72 | has `project_id` — one lookup resolves the parent |
-| `FK_PATH` | 23 | reaches a project by walking foreign keys (e.g. `drawing_markups` → `drawings` → `project_id`) |
-| `NO_PROJECT_PARENT` | 141 | tenant-level configuration, registries, platform tables |
+| `DIRECT_COLUMN` | 83 | has `project_id` — one lookup resolves the parent |
+| `FK_PATH` | 27 | reaches a project by walking foreign keys (e.g. `drawing_markups` → `drawings` → `project_id`) |
+| `NO_PROJECT_PARENT` | 144 | tenant-level configuration, registries, platform tables |
 
-225 of 237 tables carry `tenant_id`. This map is the data
+243 of 255 tables carry `tenant_id`. This map is the data
 HOB §12 requires so parent resolution lives in one policy table instead of
 ad-hoc `SELECT project_id FROM …` in every router.
 
@@ -241,14 +251,14 @@ server, or contacts a database.
    `api/routes/procurement.ts` declare four), and resolving guards reached
    through local aliases and middleware factories.
 2. `extract-schema-map.mjs` — `CREATE TABLE` / `ALTER TABLE … ADD COLUMN` /
-   `ADD … FOREIGN KEY` across all 88 migrations, then FK-walks to a
+   `ADD … FOREIGN KEY` across all 94 migrations, then FK-walks to a
    project parent.
 3. `extract-route-data-access.mjs` — SQL in each handler, plus one level of
-   service delegation (1643 indexed functions), recording the
+   service delegation (1742 indexed functions), recording the
    WHERE-clause scoping columns of every write.
 
-**Stated limits.** Table resolution reaches 720 of
-785 endpoints; the remaining 65 are marked `UNRESOLVED`
+**Stated limits.** Table resolution reaches 789 of
+860 endpoints; the remaining 71 are marked `UNRESOLVED`
 and, where no other rule fires, land in `UNRESOLVED_DATA_ACCESS` rather than
 being assumed project-free. Service delegation is followed one level only.
 `primaryTable` is a heuristic — the first written table reaching a project —

@@ -313,9 +313,9 @@ describe('hidden TAB_MAP-only destinations', () => {
   const navIds = new Set(NAVIGATION_ITEMS.map(i => i.id))
   const hidden = Object.keys(TAB_MAP).filter(id => !navIds.has(id))
 
-  it('is the expected set of eight', () => {
+  it('is the expected set of seven', () => {
     expect(hidden.sort()).toEqual(
-      ['audit', 'commissioning', 'engineering', 'jobs', 'overview', 'plan', 'procurement', 'resources'].sort(),
+      ['audit', 'engineering', 'jobs', 'overview', 'plan', 'procurement', 'resources'].sort(),
     )
   })
 

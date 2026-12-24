@@ -33,13 +33,14 @@ export const WORKFLOWS: Flow[] = [
     id: 'procurement', label: 'Procurement',
     steps: [
       { tab: 'directory',       label: 'Vendors' },
+      { tab: 'sourcing',        label: 'Sourcing' },
       { tab: 'subcontracts',    label: 'Subcontracts' },
       { tab: 'procurementrisk', label: 'Risk' },
       { tab: 'vendorscore',     label: 'Scorecard' },
     ],
   },
   {
-    // Deliberately 7 steps, not the 9 items in navigation.ts's 'engineering'
+    // Deliberately 8 steps, not the 10 items in navigation.ts's 'engineering'
     // section: 'hub' (cross-domain project dashboard) and 'fixlibrary'
     // (persistent troubleshooting knowledge base) are reference tools you use
     // throughout the project, not stages you complete and move past — they
@@ -49,11 +50,28 @@ export const WORKFLOWS: Flow[] = [
     steps: [
       { tab: 'feed',          label: 'FEED' },
       { tab: 'processdesign', label: 'Process design' },
+      { tab: 'hazop',         label: 'HAZOP' },
       { tab: 'calc',          label: 'Calcs' },
       { tab: 'drawings',      label: 'Drawings' },
       { tab: 'bim',           label: 'BIM' },
       { tab: 'rfis',          label: 'RFIs' },
       { tab: 'submittals',    label: 'Submittals' },
+    ],
+  },
+  {
+    id: 'bid', label: 'Bid to award',
+    steps: [
+      { tab: 'crm',        label: 'Opportunity' },
+      { tab: 'estimating', label: 'Estimate' },
+      { tab: 'proposals',  label: 'Bid and award' },
+    ],
+  },
+  {
+    id: 'closeout', label: 'Completion and handover',
+    steps: [
+      { tab: 'commissioning', label: 'Commissioning' },
+      { tab: 'turnover',      label: 'Turnover' },
+      { tab: 'closeout',      label: 'Closeout' },
     ],
   },
   {

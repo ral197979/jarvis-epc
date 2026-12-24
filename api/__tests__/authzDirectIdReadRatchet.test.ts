@@ -51,7 +51,7 @@ const openEntries      = DIRECT_ID_ADOPTION.filter(
 describe('every project-bound direct-ID read has exactly one disposition', () => {
   it('covers the machine-derived candidate set, and nothing is unexplained', () => {
     const c = directIdCounters()
-    expect(c.candidates, 'the Phase-3D inventory found 63 project-bound direct-ID reads, 9 already protected').toBe(54)
+    expect(c.candidates, 'the Phase-3D inventory found 63 project-bound direct-ID reads, 9 already protected; EPC lifecycle adds 3').toBe(57)
     expect(c.protected_ + c.selfScoped + c.nonProject + c.deferred).toBe(c.candidates)
     expect(c.unexplained, 'a disposition without an argument is a gap wearing a label').toBe(0)
   })
@@ -69,7 +69,7 @@ describe('every project-bound direct-ID read has exactly one disposition', () =>
 
   it('reports the split this slice actually achieved', () => {
     const c = directIdCounters()
-    expect(c.protected_).toBe(44)
+    expect(c.protected_).toBe(47)
     expect(c.selfScoped).toBe(4)
     expect(c.nonProject).toBe(4)
     expect(c.deferred, 'both twin-keyed reads, deferred for a MODEL reason not a scheduling one').toBe(2)

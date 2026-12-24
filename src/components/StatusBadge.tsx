@@ -15,32 +15,40 @@ export type StatusValue =
   | 'revise-resubmit' | string
 
 const STATUS_COLORS: Record<string, string> = {
-  active:            'var(--jarvis-green)',
-  won:               'var(--jarvis-green)',
-  paid:              'var(--jarvis-green)',
-  complete:          'var(--jarvis-green)',
-  approved:          'var(--jarvis-green)',
-  answered:          'var(--jarvis-green)',
-  resolved:          'var(--jarvis-green)',
-  received:          'var(--jarvis-green)',
-  closed:            'var(--jarvis-text-dim)',
+  active:            'var(--jarvis-grn)',
+  won:               'var(--jarvis-grn)',
+  paid:              'var(--jarvis-grn)',
+  complete:          'var(--jarvis-grn)',
+  approved:          'var(--jarvis-grn)',
+  answered:          'var(--jarvis-grn)',
+  resolved:          'var(--jarvis-grn)',
+  received:          'var(--jarvis-grn)',
+  closed:            'var(--jarvis-ts)',
+  pass:              'var(--jarvis-grn)',
+  delivered:         'var(--jarvis-grn)',
+  awarded:           'var(--jarvis-grn)',
+  accepted:          'var(--jarvis-grn)',
   new:               'var(--jarvis-blue)',
   draft:             'var(--jarvis-blue)',
   pending:           'var(--jarvis-blue)',
   submitted:         'var(--jarvis-blue)',
   upcoming:          'var(--jarvis-blue)',
   issued:            'var(--jarvis-blue)',
-  open:              'var(--jarvis-amber)',
-  qualified:         'var(--jarvis-amber)',
-  'in-progress':     'var(--jarvis-amber)',
-  sent:              'var(--jarvis-amber)',
-  shipped:           'var(--jarvis-amber)',
-  proposal:          'var(--jarvis-purple)',
-  negotiation:       'var(--jarvis-purple)',
+  open:              'var(--jarvis-amb)',
+  qualified:         'var(--jarvis-amb)',
+  'in-progress':     'var(--jarvis-amb)',
+  sent:              'var(--jarvis-amb)',
+  shipped:           'var(--jarvis-amb)',
+  proposal:          'var(--jarvis-pur)',
+  negotiation:       'var(--jarvis-pur)',
   overdue:           'var(--jarvis-red)',
+  late:              'var(--jarvis-red)',
+  expired:           'var(--jarvis-red)',
+  fail:              'var(--jarvis-red)',
+  failed:            'var(--jarvis-red)',
   lost:              'var(--jarvis-red)',
   rejected:          'var(--jarvis-red)',
-  'revise-resubmit': 'var(--jarvis-amber)',
+  'revise-resubmit': 'var(--jarvis-amb)',
 }
 
 export interface StatusBadgeProps {
@@ -48,7 +56,7 @@ export interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const color = STATUS_COLORS[status] ?? 'var(--jarvis-text-dim)'
+  const color = STATUS_COLORS[status] ?? 'var(--jarvis-ts)'
   return (
     <span
       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color }}

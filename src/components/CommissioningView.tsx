@@ -277,7 +277,7 @@ export function CommissioningView({
   const punchItems= punchProp     ?? storePunch
   const lessons   = lessonsProp   ?? storeLessons
 
-  const [activeTab,     setActiveTab]     = useState<CommTab>('completion')
+  const [activeTab,     setActiveTab]     = useState<CommTab>('workflow')
   const [selectedPunch, setSelectedPunch] = useState<PunchItem | null>(null)
 
   const closedCount = punchItems.filter(p => ['resolved','verified','closed'].includes(p.status ?? '')).length

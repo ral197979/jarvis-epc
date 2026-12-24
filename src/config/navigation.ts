@@ -49,6 +49,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'projects',      label: 'Projects',     icon: '📋',  domain: 'operations',   section: 'setup'        },
   { id: 'lifecycle',     label: 'Lifecycle',    icon: '🛤️',  domain: 'operations',   section: 'setup'        },
   { id: 'crm',           label: 'CRM',          icon: '🎯',  domain: 'crm',          section: 'setup'        },
+  { id: 'estimating',    label: 'Estimating',   icon: '🧾',  domain: 'crm',          section: 'setup'        },
   { id: 'proposals',     label: 'Proposals',    icon: '📄',  domain: 'crm',          section: 'setup'        },
   { id: 'team',          label: 'Team',         icon: '👥',  domain: 'operations',   section: 'setup'        },
   // ── Planning ──────────────────────────────────────────────────────────────────
@@ -61,6 +62,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'feed',          label: 'FEED',         icon: '🔬',  domain: 'engineering',  section: 'engineering'  },
   { id: 'processdesign', label: 'Process Design', icon: '🧪', domain: 'engineering', section: 'engineering'  },
   { id: 'calc',          label: 'Calcs',        icon: '🧮',  domain: 'engineering',  section: 'engineering'  },
+  { id: 'hazop',         label: 'HAZOP',        icon: '⚗️',  domain: 'engineering',  section: 'engineering'  },
   { id: 'drawings',      label: 'Drawings',     icon: '📐',  domain: 'construction', section: 'engineering'  },
   { id: 'bim',           label: 'BIM',          icon: '🏢',  domain: 'construction', section: 'engineering'  },
   { id: 'hub',           label: 'Eng Hub',      icon: '🛠️',  domain: 'engineering',  section: 'engineering'  },
@@ -68,6 +70,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'rfis',          label: 'RFIs',         icon: '❓',  domain: 'construction', section: 'engineering'  },
   { id: 'submittals',    label: 'Submittals',   icon: '📨',  domain: 'construction', section: 'engineering'  },
   // ── Procurement ───────────────────────────────────────────────────────────────
+  { id: 'sourcing',       label: 'Sourcing',         icon: '🛒', domain: 'procurement',  section: 'procurement' },
   { id: 'subcontracts',   label: 'Subcontracts',     icon: '🏗️', domain: 'construction', section: 'procurement' },
   { id: 'procurementrisk', label: 'Procure Risk',    icon: '🚚', domain: 'construction', section: 'procurement' },
   { id: 'vendorscore',    label: 'Vendor Scorecard', icon: '🏅', domain: 'procurement',  section: 'procurement' },
@@ -88,6 +91,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'safety',        label: 'Safety',       icon: '🦺',  domain: 'construction', section: 'safety'       },
   { id: 'compliance',    label: 'Compliance',   icon: '🛡️',  domain: 'construction', section: 'safety'       },
   // ── Commercial ────────────────────────────────────────────────────────────────
+  { id: 'contractadmin', label: 'Contract Admin', icon: '⚖️', domain: 'finance',    section: 'commercial'   },
   { id: 'changeorders',  label: 'Change Orders', icon: '🔄', domain: 'finance',      section: 'commercial'   },
   { id: 'costcontrol',   label: 'Cost Control',  icon: '📉', domain: 'finance',      section: 'commercial'   },
   { id: 'costentry',     label: 'Cost Entry',    icon: '💵', domain: 'finance',      section: 'commercial'   },
@@ -95,6 +99,8 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'billing',       label: 'Billing',       icon: '🧾', domain: 'finance',      section: 'commercial'   },
   { id: 'costiq',        label: 'Cost IQ',       icon: '💸', domain: 'finance',      section: 'commercial'   },
   // ── Turnover ──────────────────────────────────────────────────────────────────
+  { id: 'commissioning', label: 'Commissioning', icon: '🚀', domain: 'documents',   section: 'turnover'     },
+  { id: 'closeout',      label: 'Closeout',     icon: '🏁',  domain: 'documents',    section: 'turnover'     },
   { id: 'turnover',      label: 'Turnover',     icon: '📦',  domain: 'documents',    section: 'turnover'     },
   { id: 'transmittals',  label: 'Transmittals', icon: '📬',  domain: 'documents',    section: 'turnover'     },
   { id: 'docs',          label: 'Documents',    icon: '🗄️',  domain: 'documents',    section: 'turnover'     },

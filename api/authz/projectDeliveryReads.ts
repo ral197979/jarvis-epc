@@ -156,6 +156,13 @@ export const PROJECT_DELIVERY_READS: readonly DeliveryRead[] = [
   { file: 'punchLists.ts', router: 'router', method: 'GET', path: '/punch-lists/:id', domain: 'quality', capability: 'quality.view' },
   { file: 'punchLists.ts', router: 'router', method: 'GET', path: '/punch-lists/:id/items', domain: 'quality', capability: 'quality.view' },
 
+  // ── EPC lifecycle: HAZOP and closeout ─────────────────────────────────────
+  { file: 'hazop.ts', router: 'router', method: 'GET', path: '/projects/:projectId/hazop-studies', domain: 'engineering', capability: 'engineering.view' },
+  { file: 'hazop.ts', router: 'router', method: 'GET', path: '/hazop-studies/:id/items', domain: 'engineering', capability: 'engineering.view' },
+  { file: 'closeout.ts', router: 'router', method: 'GET', path: '/projects/:projectId/performance-guarantees', domain: 'commissioning', capability: 'commissioning.view' },
+  { file: 'closeout.ts', router: 'router', method: 'GET', path: '/projects/:projectId/closeout-items', domain: 'commissioning', capability: 'commissioning.view' },
+  { file: 'closeout.ts', router: 'router', method: 'GET', path: '/projects/:projectId/warranties', domain: 'commissioning', capability: 'commissioning.view' },
+
   // ── safety → safety.view ─────────────────────────────
   { file: 'compliance.ts', router: 'router', method: 'GET', path: '/', domain: 'safety', capability: 'safety.view' },
   { file: 'compliance.ts', router: 'router', method: 'GET', path: '/:id', domain: 'safety', capability: 'safety.view' },
@@ -171,6 +178,9 @@ export const PROJECT_DELIVERY_READS: readonly DeliveryRead[] = [
   { file: 'safety.ts', router: 'router', method: 'GET', path: '/projects/:projectId/safety/trir', domain: 'safety', capability: 'safety.view' },
   { file: 'safety.ts', router: 'router', method: 'GET', path: '/safety/exposure-hours', domain: 'safety', capability: 'safety.view' },
   { file: 'safety.ts', router: 'router', method: 'GET', path: '/safety/trir', domain: 'safety', capability: 'safety.view' },
+  { file: 'safety.ts', router: 'router', method: 'GET', path: '/projects/:projectId/safety/jhas', domain: 'safety', capability: 'safety.view' },
+  { file: 'safety.ts', router: 'router', method: 'GET', path: '/projects/:projectId/safety/permits', domain: 'safety', capability: 'safety.view' },
+  { file: 'safety.ts', router: 'router', method: 'GET', path: '/projects/:projectId/safety/toolbox-talks', domain: 'safety', capability: 'safety.view' },
 
   // ── procurement → procurement.view ───────────────────
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'GET', path: '/bid-packages/:id', domain: 'procurement', capability: 'procurement.view' },
@@ -182,6 +192,9 @@ export const PROJECT_DELIVERY_READS: readonly DeliveryRead[] = [
   { file: 'vendorScorecard.ts', router: 'router', method: 'GET', path: '/projects/:projectId/vendor-scorecard', domain: 'procurement', capability: 'procurement.view' },
   { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'GET', path: '/', domain: 'procurement', capability: 'procurement.view' },
   { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'GET', path: '/:id', domain: 'procurement', capability: 'procurement.view' },
+  { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'GET', path: '/:id/milestones', domain: 'procurement', capability: 'procurement.view' },
+  { file: 'procurement.ts', router: 'vendorsRouter', method: 'GET', path: '/:id/prequalifications', domain: 'procurement', capability: 'procurement.view' },
+  { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'GET', path: '/bid-packages/:id/evaluation', domain: 'procurement', capability: 'procurement.view' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'GET', path: '/subcontracts/:id', domain: 'procurement', capability: 'procurement.view' },
   { file: 'procurement.ts', router: 'vendorsRouter', method: 'GET', path: '/', domain: 'procurement', capability: 'procurement.view' },
   { file: 'procurement.ts', router: 'vendorsRouter', method: 'GET', path: '/:id', domain: 'procurement', capability: 'procurement.view' },

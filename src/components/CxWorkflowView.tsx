@@ -60,8 +60,11 @@ export interface CxWorkflowViewProps {
 
 // ─── Store helpers ────────────────────────────────────────────────────────────
 
+// One shared array: a new `[]` per read looks like a changed store and re-renders without end.
+const NONE: never[] = []
+
 function useCxCollection<T>(key: string): T[] {
-  return useBizStore(s => ((s.biz as Record<string, unknown>)[key] as T[]) ?? [])
+  return useBizStore(s => ((s.biz as Record<string, unknown>)[key] as T[] | undefined) ?? NONE)
 }
 
 // ─── Shared ───────────────────────────────────────────────────────────────────
@@ -1046,7 +1049,7 @@ export function CxWorkflowView({ policy, onAudit, onToast }: CxWorkflowViewProps
   const turnoverItems = useCxCollection<CxTurnoverItem>('cx_turnover_items')
 
   // Pull cx assets and contracts (systems) from existing biz state
-  const ciAssets   = useBizStore(s => s.biz.ci_assets   ?? []) as Array<{ id: string; tag: string; type: string; system_id?: string; systemId?: string; description?: string }>
+  const ciAssets   = useBizStore(s => s.biz.ci_assets   ?? NONE) as Array<{ id: string; tag: string; type: string; system_id?: string; systemId?: string; description?: string }>
   const contracts  = useBizStore(s => s.biz.contracts    ?? []) as Array<{ id: string; project?: string; type?: string }>
 
   const assets: CxAsset[] = ciAssets.map(a => ({
@@ -1357,7 +1360,7 @@ export function CxWorkflowView({ policy, onAudit, onToast }: CxWorkflowViewProps
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
-    <div role="main" aria-label="Commissioning Workflow">
+    <div role="region" aria-label="Commissioning Workflow">
       {/* Summary KPIs */}
       {(matrixRows.length + packs.length + deficiencies.length + turnoverItems.length) > 0 && (
         <div style={{ marginBottom: 16 }}>

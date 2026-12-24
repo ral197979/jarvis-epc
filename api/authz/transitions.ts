@@ -61,15 +61,33 @@ export const ENFORCED_TRANSITIONS: readonly TransitionEndpoint[] = [
   { file: 'costEntry.ts', router: 'costEntryRouter',    method: 'POST', path: '/cost-entries/:id/void',     operation: 'void cost entry',      capability: 'cost.approve' },
   { file: 'estimating.ts', router: 'router',   method: 'POST', path: '/estimates/:id/approve',     operation: 'approve estimate',     capability: 'cost.approve' },
 
+  // ── EPC lifecycle: contract administration, engineering release, permits to work ──
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/securities/:id/release', operation: 'release bond or policy', capability: 'cost.approve' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/claims/:id/settle', operation: 'settle claim', capability: 'cost.approve' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/claims/:id/reject', operation: 'reject claim', capability: 'cost.approve' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/claims/:id/withdraw', operation: 'withdraw claim', capability: 'cost.approve' },
+  { file: 'drawings.ts', router: 'router', method: 'POST', path: '/drawings/:id/issue', operation: 'issue drawing', capability: 'engineering.approve' },
+  { file: 'hazop.ts', router: 'router', method: 'POST', path: '/hazop-items/:id/close', operation: 'close HAZOP recommendation', capability: 'engineering.approve' },
+  { file: 'safety.ts', router: 'router', method: 'POST', path: '/safety/jhas/:id/approve', operation: 'approve JHA', capability: 'safety.approve' },
+  { file: 'safety.ts', router: 'router', method: 'POST', path: '/safety/permits/:id/issue', operation: 'issue permit to work', capability: 'safety.approve' },
+  { file: 'safety.ts', router: 'router', method: 'POST', path: '/safety/permits/:id/reject', operation: 'reject permit to work', capability: 'safety.approve' },
+  { file: 'safety.ts', router: 'router', method: 'POST', path: '/safety/permits/:id/close', operation: 'close permit to work', capability: 'safety.approve' },
+  { file: 'safety.ts', router: 'router', method: 'DELETE', path: '/safety/toolbox-talks/:id', operation: 'remove toolbox talk record', capability: 'safety.approve' },
+
   // ── Procurement (Owner-only under the temporary delegation policy) ──────────
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/bid-packages/:id/issue',   operation: 'issue bid package',      capability: 'procurement.approve' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/bid-packages/:id/close',   operation: 'close bid package',      capability: 'procurement.approve' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/bid-packages/:id/cancel',  operation: 'cancel bid package',     capability: 'procurement.approve' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/bid-submissions/:id/award', operation: 'award bid',             capability: 'procurement.approve' },
+  { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/bid-packages/:id/rescind-award', operation: 'rescind bid award', capability: 'procurement.approve' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/sc-invoices/:id/submit',   operation: 'submit sc invoice',      capability: 'procurement.write' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/sc-invoices/:id/approve',  operation: 'approve sc invoice',     capability: 'procurement.approve' },
   { file: 'subcontracts.ts', router: 'subcontractsRouter', method: 'POST', path: '/sc-invoices/:id/reject',   operation: 'reject sc invoice',      capability: 'procurement.approve' },
   { file: 'procurement.ts', router: 'purchaseOrdersRouter',  method: 'POST', path: '/:id/approve',              operation: 'approve purchase order', capability: 'procurement.approve' },
+  { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'POST', path: '/:id/issue', operation: 'issue approved purchase order', capability: 'procurement.write' },
+  { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'POST', path: '/:id/cancel', operation: 'cancel purchase order', capability: 'procurement.approve' },
+  { file: 'procurement.ts', router: 'purchaseOrdersRouter', method: 'POST', path: '/:id/waive-factory-test', operation: 'waive factory acceptance test', capability: 'procurement.approve' },
+  { file: 'procurement.ts', router: 'vendorsRouter', method: 'POST', path: '/prequalifications/:id/decide', operation: 'decide vendor prequalification', capability: 'procurement.approve' },
 
   // ── Commissioning (Owner-only under the temporary delegation policy) ───────
   { file: 'commissioning.ts', router: 'router', method: 'POST', path: '/finalize', operation: 'finalize commissioning pack', capability: 'commissioning.approve' },
@@ -130,7 +148,9 @@ export const ENFORCED_TRANSITIONS: readonly TransitionEndpoint[] = [
   // It is a second, unguarded path to the outcome /resolve above already protects:
   // markFalsePositive sets false_positive=true, which retires the same anomaly.
   { file: 'portfolio.ts', router: 'router',     method: 'POST', path: '/anomalies/:anomalyId/false-positive', operation: 'dismiss portfolio anomaly as false positive', capability: 'portfolio.approve' },
-  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/won',    operation: 'mark proposal won',    capability: 'crm.approve' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/award', operation: 'award proposal and create its project', capability: 'crm.approve' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/review', operation: 'decide internal bid review', capability: 'crm.approve' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/notice-to-proceed', operation: 'record notice to proceed', capability: 'crm.approve' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/lost',   operation: 'mark proposal lost',   capability: 'crm.approve' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/no-bid', operation: 'mark proposal no-bid', capability: 'crm.approve' },
   { file: 'sync.ts', router: 'syncRouter', method: 'POST', path: '/resolve', operation: 'resolve field-sync conflict', capability: 'field.write' },
@@ -191,6 +211,9 @@ export const ENFORCED_TRANSITIONS: readonly TransitionEndpoint[] = [
  */
 export const RECLASSIFIED_NOT_TRANSITIONS: readonly { file: string; path: string; reason: string }[] = [
   { file: 'proposals.ts',    path: '/proposals/:id/submit', reason: 'Moves the author\'s own draft into review; decides nothing (Phase 2A §8 case A).' },
+  { file: 'proposals.ts',    path: '/proposals/:id/request-review', reason: 'Asks for the internal review; the decision is POST /proposals/:id/review under crm.approve.' },
+  { file: 'contractAdmin.ts', path: '/claims/:id/submit',   reason: 'Records that notice of the author\'s own claim was given; settling or rejecting it is the decision.' },
+  { file: 'subcontracts.ts', path: '/bid-submissions/:id/withdraw', reason: 'Records that the bidder withdrew. The bidder decided, not this user, and it commits nothing.' },
   { file: 'scenarios.ts',    path: '/:scenarioId/run',      reason: 'Runs a simulation — computation, not a business state decision.' },
   { file: 'scenarios.ts',    path: '/:scenarioId/cancel',   reason: 'Cancels the caller\'s own simulation run; controls computation.' },
   { file: 'monteCarlo.ts',   path: '/runs',                 reason: 'Executes a Monte Carlo simulation and returns results; computation.' },

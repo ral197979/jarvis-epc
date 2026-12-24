@@ -43,6 +43,7 @@ interface Snapshot {
   pendingCo:      number
   revisedBudget:  number
   committedSubs:  number
+  committedPos:   number
   invoicedToDate: number
   approvedInv:    number
   acwp:           number
@@ -119,6 +120,7 @@ function WaterfallChart({ snap }: { snap: Snapshot }) {
     { label: 'Approved COs',   value: snap.approvedCo,    color: '#22c55e', cumulative: snap.originalBac },
     { label: 'Revised Budget', value: snap.revisedBudget,  color: '#6366f1', cumulative: 0 },
     { label: 'Committed Subs', value: snap.committedSubs,  color: '#f59e0b', cumulative: 0 },
+    { label: 'Committed POs',  value: snap.committedPos,   color: '#eab308', cumulative: 0 },
     { label: 'Invoiced',       value: snap.invoicedToDate, color: '#fb923c', cumulative: 0 },
     { label: 'ACWP',           value: snap.acwp,           color: '#ef4444', cumulative: 0 },
     ...(snap.eac !== null

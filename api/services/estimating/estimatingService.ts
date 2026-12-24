@@ -11,7 +11,9 @@
  * Cost lookup priority:
  *   tenant custom → platform RSMeans library → AI-estimated fallback
  */
-import { pool, tenantQuery } from '../../db/pool'
+import type { PoolClient } from 'pg'
+import { pool, tenantQuery, tenantTransaction } from '../../db/pool'
+import { type Body, RuleError } from '../epc/common'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -276,17 +278,40 @@ export async function createEstimate(
   return { id: res.rows[0].id as string }
 }
 
+/** An approved estimate can become a project budget, so its lines are fixed. Locks the row for the change. */
+async function lockOpenEstimate(client: PoolClient, tenantId: string, estimateId: string): Promise<void> {
+  const est = (await client.query('SELECT status::text FROM estimates WHERE id=$1 AND tenant_id=$2 FOR UPDATE', [estimateId, tenantId])).rows[0]
+  if (!est) throw new RuleError('Estimate not found.', 404)
+  if (est.status === 'approved') throw new RuleError('This estimate is approved, so it can no longer change.')
+}
+
+async function rollUpEstimate(client: PoolClient, tenantId: string, estimateId: string): Promise<void> {
+  await client.query(
+    `UPDATE estimates e SET
+       subtotal_material  = t.material,
+       subtotal_labor     = t.labor,
+       subtotal_equipment = t.equipment,
+       subtotal_cost      = t.cost,
+       contingency_amount = round(t.cost * e.contingency_pct / 100, 2),
+       total_cost         = t.cost + round(t.cost * e.contingency_pct / 100, 2),
+       updated_at = now()
+     FROM (SELECT coalesce(sum(extended_material),0) AS material, coalesce(sum(extended_labor),0) AS labor,
+                  coalesce(sum(extended_equipment),0) AS equipment, coalesce(sum(line_total),0) AS cost
+             FROM estimate_lines WHERE estimate_id=$1) t
+     WHERE e.id=$1 AND e.tenant_id=$2`,
+    [estimateId, tenantId],
+  )
+}
+
 export async function addEstimateLines(
   tenantId:   string,
   estimateId: string,
   lines:      EstimateLineDraft[],
 ): Promise<void> {
   if (!lines.length) return
-  const client = await pool.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query(`SET LOCAL app.current_tenant_id = '${tenantId}'`)
-
+  await tenantTransaction(tenantId, async client => {
+    await lockOpenEstimate(client, tenantId, estimateId)
+    const next = Number((await client.query('SELECT coalesce(max(sort_order)+1,0) AS n FROM estimate_lines WHERE estimate_id=$1', [estimateId])).rows[0]?.n ?? 0)
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i]!
       await client.query(
@@ -302,34 +327,31 @@ export async function addEstimateLines(
           l.description,
           l.quantity, l.unit,
           l.unit_material, l.unit_labor, l.unit_equipment,
-          i,
+          next + i,
         ],
       )
     }
+    await rollUpEstimate(client, tenantId, estimateId)
+  })
+}
 
-    // Roll up totals onto estimate
-    await client.query(
-      `UPDATE estimates SET
-         subtotal_material  = (SELECT coalesce(sum(extended_material),0)  FROM estimate_lines WHERE estimate_id=$1),
-         subtotal_labor     = (SELECT coalesce(sum(extended_labor),0)     FROM estimate_lines WHERE estimate_id=$1),
-         subtotal_equipment = (SELECT coalesce(sum(extended_equipment),0) FROM estimate_lines WHERE estimate_id=$1),
-         subtotal_cost      = (SELECT coalesce(sum(line_total),0)         FROM estimate_lines WHERE estimate_id=$1),
-         contingency_amount = (SELECT coalesce(sum(line_total),0) * (contingency_pct/100) FROM estimate_lines WHERE estimate_id=$1),
-         total_cost         = (SELECT coalesce(sum(line_total),0) * (1 + contingency_pct/100) FROM estimates e2
-                               JOIN estimate_lines el ON el.estimate_id = e2.id
-                               WHERE e2.id=$1 GROUP BY e2.contingency_pct),
-         updated_at = now()
-       WHERE id=$1 AND tenant_id=$2`,
-      [estimateId, tenantId],
-    )
+/** Name and contingency. The totals follow the contingency. */
+export async function updateEstimate(tenantId: string, estimateId: string, b: Body): Promise<void> {
+  const name = b.requiredText('name', 200), contingency = b.requiredNumber('contingency_pct', 0, 100)
+  await tenantTransaction(tenantId, async client => {
+    await lockOpenEstimate(client, tenantId, estimateId)
+    await client.query('UPDATE estimates SET name=$2, contingency_pct=$3 WHERE id=$1', [estimateId, name, contingency])
+    await rollUpEstimate(client, tenantId, estimateId)
+  })
+}
 
-    await client.query('COMMIT')
-  } catch (err) {
-    await client.query('ROLLBACK')
-    throw err
-  } finally {
-    client.release()
-  }
+export async function removeEstimateLine(tenantId: string, estimateId: string, lineId: string): Promise<void> {
+  await tenantTransaction(tenantId, async client => {
+    await lockOpenEstimate(client, tenantId, estimateId)
+    const gone = (await client.query('DELETE FROM estimate_lines WHERE id=$1 AND estimate_id=$2 AND tenant_id=$3 RETURNING id', [lineId, estimateId, tenantId])).rows[0]
+    if (!gone) throw new RuleError('Estimate line not found.', 404)
+    await rollUpEstimate(client, tenantId, estimateId)
+  })
 }
 
 export async function getEstimate(

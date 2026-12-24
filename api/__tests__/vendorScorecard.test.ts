@@ -79,7 +79,7 @@ describe('analyzeVendorScorecard — scoring', () => {
     const r = analyzeVendorScorecard(subs, pos, invs, NOW)
     const acme = r.vendors.find(v => v.vendorId === 'vA')!
     const beta = r.vendors.find(v => v.vendorId === 'vB')!
-    expect(acme.committedValue).toBe(500_000)
+    expect(acme.committedValue, 'subcontract plus both approved orders').toBe(630_000)
     expect(acme.billedValue).toBe(100_000)
     expect(acme.pctBilled).toBe(20)
     expect(acme.poOnTimeRatePct).toBe(100)    // 1 delivered, 0 late
@@ -117,7 +117,7 @@ describe('Vendor scorecard route', () => {
     const res = await request(makeApp()).get('/api/v1/projects/30000000-0000-4000-8000-000000000001/vendor-scorecard')
     expect(res.status).toBe(200)
     expect(res.body.data.vendors[0].vendor).toBe('ACME')
-    expect(res.body.data.vendors[0].committedValue).toBe(500_000)
+    expect(res.body.data.vendors[0].committedValue).toBe(550_000)
   })
 
   it('404s for an unknown project', async () => {

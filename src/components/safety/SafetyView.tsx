@@ -4,9 +4,14 @@
  * Phase 10. Log safety observations + incidents and view the predictive engine:
  * risk index, leading indicators, high-risk areas, and recurring hazards.
  *
+ * The other tabs (JHAs, permits, toolbox talks) are in WorkControl.
+ *
  * API: /api/v1/projects/:id/safety/{observations,incidents,intelligence}
  */
 import React, { useEffect, useState, useCallback } from 'react'
+import { apiList, errorText } from '../registers/api'
+import { Empty, Notice, Tabs } from '../registers/ui'
+import { WorkControl, type WorkControlTab } from './WorkControl'
 
 interface Project { id: string; name: string }
 interface Obs { id: string; type: string; severity: string; status: string; location: string | null; description: string; observed_at: string }
@@ -18,30 +23,35 @@ interface Intel {
   recurringHazards: { hazard: string; count: number; examples: string[] }[]
 }
 
+type SafetyTab = 'overview' | WorkControlTab
+const TABS: { id: SafetyTab; label: string }[] = [
+  { id: 'overview', label: 'Observations and incidents' }, { id: 'jhas', label: 'JHAs' }, { id: 'permits', label: 'Permits to work' }, { id: 'talks', label: 'Toolbox talks' },
+]
 const SEV_COLOR: Record<string, string> = { low: '#22c55e', medium: '#3b82f6', high: '#f59e0b', critical: '#ef4444' }
 const riskColor = (l: string) => (l === 'low' ? '#22c55e' : l === 'medium' ? '#3b82f6' : l === 'high' ? '#f59e0b' : '#ef4444')
 
 export default function SafetyView(_props: { onNavigate?: (tab: string) => void }) {
   const [projects, setProjects] = useState<Project[]>([])
   const [projectId, setProjectId] = useState('')
+  const [tab, setTab] = useState<SafetyTab>('overview')
   const [obs, setObs] = useState<Obs[]>([])
   const [inc, setInc] = useState<Inc[]>([])
   const [intel, setIntel] = useState<Intel | null>(null)
   const [busy, setBusy] = useState(false)
+  const [projectsError, setProjectsError] = useState('')
+  const [noProject, setNoProject] = useState('Loading…')
   const [obsForm, setObsForm] = useState({ type: 'unsafe_condition', severity: 'low', location: '', description: '' })
   const [incForm, setIncForm] = useState({ type: 'near_miss', severity: 'medium', location: '', description: '' })
 
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/v1/projects', { credentials: 'include' })
-        const json = await res.json()
-        const list: Project[] = json.data || json.projects || []
-        setProjects(list)
+        const list = await apiList<Project>('/projects?limit=100')
+        setProjects(list); setNoProject('No projects yet. Create one in the Setup Wizard, or award a proposal.')
         const saved = localStorage.getItem('jarvis-active-project')
         if (saved && list.some(p => p.id === saved)) setProjectId(saved)
         else if (list.length) { setProjectId(list[0].id); localStorage.setItem('jarvis-active-project', list[0].id) }
-      } catch { /* ignore */ }
+      } catch (e) { setProjectsError(errorText(e)) }
     })()
   }, [])
 
@@ -92,6 +102,11 @@ export default function SafetyView(_props: { onNavigate?: (tab: string) => void 
         </select>
       </div>
 
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {projectsError && <Notice kind="error">{projectsError}</Notice>}
+      {tab !== 'overview' && !projectId && !projectsError && <Empty>{noProject}</Empty>}
+      {tab !== 'overview' && projectId && <WorkControl projectId={projectId} tab={tab} />}
+      {tab === 'overview' && <>
       {/* Predictive engine */}
       {intel && li && (
         <div style={card}>
@@ -190,6 +205,7 @@ export default function SafetyView(_props: { onNavigate?: (tab: string) => void 
           </div>
         </div>
       </div>
+      </>}
     </div>
   )
 }

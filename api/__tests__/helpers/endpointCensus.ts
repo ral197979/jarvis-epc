@@ -178,11 +178,19 @@ function exportedNames(src: string): Map<string, string> {
   return map
 }
 
-/** One handler's source, declaration through its closing `})` at column 0. */
+/**
+ * One handler's source, declaration through its closing `})` at column 0, and
+ * never past the next declaration: a one-expression handler has no such closing
+ * line, and running on would credit it with the guards of the route below it.
+ */
 function handlerBody(src: string, router: string, verb: string, routePath: string): string {
   const esc = routePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const re = new RegExp(`${router}\\s*\\.\\s*${verb}\\s*\\(\\s*'${esc}'[\\s\\S]*?\\n\\}\\)`)
-  return re.exec(src)?.[0] ?? ''
+  const start = new RegExp(`${router}\\s*\\.\\s*${verb}\\s*\\(\\s*'${esc}'`).exec(src)
+  if (!start) return ''
+  const rest = src.slice(start.index)
+  const next = /\n\w+\s*\.\s*(?:get|post|put|patch|delete)\s*\(\s*'/.exec(rest)?.index ?? rest.length
+  const close = /\n\}\)/.exec(rest)
+  return rest.slice(0, close && close.index < next ? close.index + close[0].length : next)
 }
 
 export function censusWithEffectivePaths(): CensusEndpoint[] {

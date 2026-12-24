@@ -82,6 +82,25 @@ describe('analyzeCommitments — billed & retention', () => {
   })
 })
 
+describe('analyzeCommitments — purchase orders', () => {
+  const orders = [
+    { id: 'p1', status: 'issued', total_amount: '120000.00' },
+    { id: 'p2', status: 'delivered', total_amount: 30_000 },
+    { id: 'p3', status: 'pending_approval', total_amount: 999_999 },
+    { id: 'p4', status: 'cancelled', total_amount: 999_999 },
+  ]
+  it('counts an order from approval onward, beside the subcontracts and not inside them', () => {
+    const t = analyzeCommitments([{ id: 's1', status: 'active', contract_value: 500_000 }], [], orders).totals
+    expect(t).toMatchObject({ committed: 500_000, purchaseOrders: 2, committedPos: 150_000, totalCommitted: 650_000 })
+    expect(t.remainingToBill, 'orders carry no billing, so they stay out of the billing figures').toBe(500_000)
+  })
+  it('reports orders on a project that has no subcontracts', () => {
+    const r = analyzeCommitments([], [], orders)
+    expect(r.totals.totalCommitted).toBe(150_000)
+    expect(r.headline).toContain('$150,000 on 2 purchase orders')
+  })
+})
+
 // ─── Route smoke ──────────────────────────────────────────────────────────────
 import express from 'express'
 import request from 'supertest'

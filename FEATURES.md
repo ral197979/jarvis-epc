@@ -31,8 +31,16 @@ An AI-powered EPC (Engineering, Procurement & Construction) project-management p
 
 ### CRM & business development
 - **CRM** — Contacts/companies with lead-stage pipeline and activity timeline.
-- **Proposals** — Bid pipeline with line-item costing and award/loss tracking.
-- **Vendors & subcontracts** — Directory, bid packages, bid comparison, award, schedule of values.
+- **Estimating** — Estimates by cost code with contingency; an approved estimate becomes the project budget.
+- **Proposals** — Bid pipeline with an internal price and risk review, bid bond, clarifications, best-and-final offers, award to project and notice to proceed.
+- **Vendors & subcontracts** — Directory, prequalification, bid packages, bid leveling, award, schedule of values.
+- **Purchase orders** — Award to order, approval, expediting milestones, factory acceptance test, delivery.
+
+### Safety, closeout & contract administration
+- **HAZOP** — Studies and recommendations; open recommendations hold drawings from being issued for construction.
+- **Work control** — Job hazard analyses, permits to work, toolbox talks.
+- **Closeout** — Performance guarantees, spare parts, training, manuals, warranties.
+- **Contract admin** — Bonds, insurance, claims, delay damages.
 
 ### Documents & drawings
 - **Drawings register & markups** — Sheet register by discipline with revisions, red-line markups, IFC tracking.

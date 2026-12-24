@@ -5,6 +5,9 @@
  * Itemized line-item breakdown per proposal.
  */
 import React, { useEffect, useState, useCallback } from 'react'
+import { api, errorText } from '../registers/api'
+import { BidPanel } from './BidPanel'
+import { hydrateProjectsFromBackend } from '../../modules/biz/store'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -88,7 +91,7 @@ function KanbanCard({ p, onClick }: { p: Proposal; onClick: () => void }) {
     <div
       onClick={onClick}
       style={{
-        background: 'var(--jarvis-s)', border: '1px solid var(--jarvis-b)',
+        background: 'var(--jarvis-bg2)', border: '1px solid var(--jarvis-bd)',
         borderRadius: 8, padding: '10px 12px', cursor: 'pointer',
         transition: 'border-color .15s',
         borderLeft: `3px solid ${STATUS_COLOR[p.status]}`,
@@ -98,7 +101,7 @@ function KanbanCard({ p, onClick }: { p: Proposal; onClick: () => void }) {
         <span style={{ fontSize: 10, color: 'var(--jarvis-ts)' }}>P-{String(p.proposalNumber).padStart(3, '0')}</span>
         <span style={{ fontSize: 11, fontWeight: 700, color: '#22c55e' }}>{fmt(p.estimatedValue)}</span>
       </div>
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--jarvis-t)', margin: '4px 0 2px', lineHeight: 1.3 }}>{p.title}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--jarvis-tx)', margin: '4px 0 2px', lineHeight: 1.3 }}>{p.title}</div>
       <div style={{ fontSize: 11, color: 'var(--jarvis-ts)' }}>{p.clientName}</div>
       {p.bidDueDate && (
         <div style={{ marginTop: 6, fontSize: 10, color: overdue ? '#ef4444' : 'var(--jarvis-ts)' }}>
@@ -106,7 +109,7 @@ function KanbanCard({ p, onClick }: { p: Proposal; onClick: () => void }) {
         </div>
       )}
       <div style={{ marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
-        <div style={{ height: 4, flex: 1, borderRadius: 2, background: 'var(--jarvis-b)', overflow: 'hidden' }}>
+        <div style={{ height: 4, flex: 1, borderRadius: 2, background: 'var(--jarvis-bd)', overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${p.probabilityPct}%`, background: STATUS_COLOR[p.status], borderRadius: 2 }} />
         </div>
         <span style={{ fontSize: 10, color: 'var(--jarvis-ts)' }}>{p.probabilityPct}%</span>
@@ -118,18 +121,20 @@ function KanbanCard({ p, onClick }: { p: Proposal; onClick: () => void }) {
 // ─── Detail panel ─────────────────────────────────────────────────────────────
 
 function DetailPanel({
-  proposal, onClose, onAction, onRefresh,
+  proposal, onClose, onAction, onRefresh, onOpenProject,
 }: {
   proposal:  Proposal
   onClose:   () => void
   onAction:  (id: string, action: string) => Promise<void>
   onRefresh: () => void
+  onOpenProject: (projectId: string) => void
 }) {
   const [items,       setItems]       = useState<ProposalItem[]>([])
   const [loadingItems, setLoadingItems] = useState(false)
   const [newItem,     setNewItem]     = useState({ description: '', quantity: '1', unit: '', unitCost: '' })
   const [addingItem,  setAddingItem]  = useState(false)
   const [acting,      setActing]      = useState(false)
+  const [error,       setError]       = useState('')
 
   useEffect(() => {
     setLoadingItems(true)
@@ -141,48 +146,45 @@ function DetailPanel({
   }, [proposal.id])
 
   const doAction = async (action: string) => {
-    setActing(true)
-    await onAction(proposal.id, action)
-    setActing(false)
-    onClose()
+    setActing(true); setError('')
+    try { await onAction(proposal.id, action); onClose() }
+    catch (e) { setError(errorText(e)) }
+    finally { setActing(false) }
   }
+
+  const loadItems = async () => setItems(await api<ProposalItem[]>(`/proposals/${proposal.id}/items`, { key: 'items' }) ?? [])
 
   const addItem = async () => {
     if (!newItem.description || !newItem.unitCost) return
-    setAddingItem(true)
+    setAddingItem(true); setError('')
     try {
-      await fetch(`/api/v1/proposals/${proposal.id}/items`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          description: newItem.description,
-          quantity:    parseFloat(newItem.quantity) || 1,
-          unit:        newItem.unit || null,
-          unitCost:    parseFloat(newItem.unitCost),
-        }),
-      })
+      await api(`/proposals/${proposal.id}/items`, { method: 'POST', body: {
+        description: newItem.description,
+        quantity:    parseFloat(newItem.quantity) || 1,
+        unit:        newItem.unit || null,
+        unitCost:    parseFloat(newItem.unitCost),
+      } })
       setNewItem({ description: '', quantity: '1', unit: '', unitCost: '' })
-      const res = await fetch(`/api/v1/proposals/${proposal.id}/items`)
-      const d = await res.json() as { items: ProposalItem[] }
-      setItems(d.items ?? [])
+      await loadItems()
       onRefresh()
-    } catch { /* ignore */ } finally { setAddingItem(false) }
+    } catch (e) { setError(errorText(e)) } finally { setAddingItem(false) }
   }
 
   const deleteItem = async (itemId: string) => {
-    await fetch(`/api/v1/proposals/${proposal.id}/items/${itemId}`, { method: 'DELETE' })
-    setItems(prev => prev.filter(i => i.id !== itemId))
-    onRefresh()
+    setError('')
+    try {
+      await api(`/proposals/${proposal.id}/items/${itemId}`, { method: 'DELETE' })
+      setItems(prev => prev.filter(i => i.id !== itemId))
+      onRefresh()
+    } catch (e) { setError(errorText(e)) }
   }
 
   const inputS: React.CSSProperties = {
-    padding: '5px 8px', borderRadius: 5, border: '1px solid var(--jarvis-b)',
-    background: 'var(--jarvis-s)', color: 'var(--jarvis-t)', fontSize: 12,
+    padding: '5px 8px', borderRadius: 5, border: '1px solid var(--jarvis-bd)',
+    background: 'var(--jarvis-bg2)', color: 'var(--jarvis-tx)', fontSize: 12,
   }
 
   const actions: { label: string; action: string; color: string; show: boolean }[] = [
-    { label: 'Submit', action: 'submit', color: '#3b82f6', show: proposal.status === 'draft' },
-    { label: '🏆 Won',  action: 'won',    color: '#22c55e', show: ['draft','submitted'].includes(proposal.status) },
     { label: '✗ Lost', action: 'lost',   color: '#ef4444', show: ['draft','submitted'].includes(proposal.status) },
     { label: 'No Bid', action: 'no-bid', color: '#f59e0b', show: proposal.status === 'draft' },
   ].filter(a => a.show)
@@ -195,8 +197,8 @@ function DetailPanel({
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          width: 480, height: '100vh', overflowY: 'auto',
-          background: 'var(--jarvis-s2)', borderLeft: '1px solid var(--jarvis-b)',
+          width: 'min(620px, 100vw)', boxSizing: 'border-box', height: '100vh', overflowY: 'auto',
+          background: 'var(--jarvis-cd)', borderLeft: '1px solid var(--jarvis-bd)',
           padding: 24, display: 'flex', flexDirection: 'column', gap: 18,
         }}
       >
@@ -204,11 +206,13 @@ function DetailPanel({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <div style={{ fontSize: 11, color: 'var(--jarvis-ts)' }}>P-{String(proposal.proposalNumber).padStart(3, '0')}</div>
-            <h3 style={{ margin: '2px 0 0', fontSize: 16, fontWeight: 700, color: 'var(--jarvis-t)' }}>{proposal.title}</h3>
+            <h3 style={{ margin: '2px 0 0', fontSize: 16, fontWeight: 700, color: 'var(--jarvis-tx)' }}>{proposal.title}</h3>
             <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', marginTop: 2 }}>{proposal.clientName}</div>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--jarvis-ts)', cursor: 'pointer', fontSize: 18, lineHeight: 1 }}>✕</button>
         </div>
+
+        {error && <div role="alert" style={{ border: '1px solid var(--jarvis-red)', borderRadius: 8, padding: '8px 12px', fontSize: 13, color: 'var(--jarvis-tx)' }}>{error}</div>}
 
         {/* Status badge */}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -229,21 +233,21 @@ function DetailPanel({
           ].map(([label, val]) => (
             <div key={label as string}>
               <div style={{ color: 'var(--jarvis-ts)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</div>
-              <div style={{ color: 'var(--jarvis-t)', marginTop: 1 }}>{val}</div>
+              <div style={{ color: 'var(--jarvis-tx)', marginTop: 1 }}>{val}</div>
             </div>
           ))}
         </div>
 
         {/* Notes */}
         {proposal.notes && (
-          <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', background: 'var(--jarvis-s)', borderRadius: 6, padding: '8px 12px', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', background: 'var(--jarvis-bg2)', borderRadius: 6, padding: '8px 12px', lineHeight: 1.5 }}>
             {proposal.notes}
           </div>
         )}
 
         {/* Line items */}
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--jarvis-t)', marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--jarvis-tx)', marginBottom: 8 }}>
             Line Items
             <span style={{ fontWeight: 400, color: '#22c55e', marginLeft: 8 }}>{fmt(items.reduce((s, i) => s + i.total, 0))}</span>
           </div>
@@ -254,7 +258,7 @@ function DetailPanel({
               {items.length > 0 && (
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, marginBottom: 10 }}>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--jarvis-b)' }}>
+                    <tr style={{ borderBottom: '1px solid var(--jarvis-bd)' }}>
                       {['Description', 'Qty', 'Unit Cost', 'Total', ''].map(h => (
                         <th key={h} style={{ padding: '4px 6px', textAlign: 'left', color: 'var(--jarvis-ts)', fontWeight: 600 }}>{h}</th>
                       ))}
@@ -262,13 +266,13 @@ function DetailPanel({
                   </thead>
                   <tbody>
                     {items.map(item => (
-                      <tr key={item.id} style={{ borderBottom: '1px solid var(--jarvis-b)' }}>
-                        <td style={{ padding: '5px 6px', color: 'var(--jarvis-t)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</td>
+                      <tr key={item.id} style={{ borderBottom: '1px solid var(--jarvis-bd)' }}>
+                        <td style={{ padding: '5px 6px', color: 'var(--jarvis-tx)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.description}</td>
                         <td style={{ padding: '5px 6px', color: 'var(--jarvis-ts)' }}>{item.quantity}{item.unit ? ` ${item.unit}` : ''}</td>
                         <td style={{ padding: '5px 6px', color: 'var(--jarvis-ts)' }}>{fmt(item.unitCost)}</td>
-                        <td style={{ padding: '5px 6px', fontWeight: 600, color: 'var(--jarvis-t)' }}>{fmt(item.total)}</td>
+                        <td style={{ padding: '5px 6px', fontWeight: 600, color: 'var(--jarvis-tx)' }}>{fmt(item.total)}</td>
                         <td style={{ padding: '5px 6px' }}>
-                          {['draft','submitted'].includes(proposal.status) && (
+                          {proposal.status === 'draft' && (
                             <button onClick={() => deleteItem(item.id)}
                               style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 12 }}>✕</button>
                           )}
@@ -280,7 +284,7 @@ function DetailPanel({
               )}
 
               {/* Add item form */}
-              {['draft','submitted'].includes(proposal.status) && (
+              {proposal.status === 'draft' && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <input value={newItem.description} onChange={e => setNewItem(n => ({ ...n, description: e.target.value }))}
                     placeholder="Description" style={{ ...inputS, flex: '2 1 120px' }} />
@@ -291,7 +295,7 @@ function DetailPanel({
                   <input value={newItem.unitCost} onChange={e => setNewItem(n => ({ ...n, unitCost: e.target.value }))}
                     placeholder="$/unit" type="number" style={{ ...inputS, width: 72 }} />
                   <button onClick={addItem} disabled={addingItem || !newItem.description || !newItem.unitCost}
-                    style={{ padding: '5px 10px', borderRadius: 5, border: 'none', background: 'var(--jarvis-a)', color: '#fff', fontSize: 12, cursor: 'pointer', opacity: addingItem ? .6 : 1 }}>
+                    style={{ padding: '5px 10px', borderRadius: 5, border: 'none', background: 'var(--jarvis-ac)', color: '#fff', fontSize: 12, cursor: 'pointer', opacity: addingItem ? .6 : 1 }}>
                     {addingItem ? '…' : '+ Add'}
                   </button>
                 </div>
@@ -300,9 +304,12 @@ function DetailPanel({
           )}
         </div>
 
+        {/* Keyed by price: an item change alters the price and clears its review. */}
+        <BidPanel key={`${proposal.id}-${proposal.estimatedValue}`} proposalId={proposal.id} onChanged={onRefresh} onOpenProject={onOpenProject} />
+
         {/* Action buttons */}
         {actions.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--jarvis-b)', paddingTop: 16 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--jarvis-bd)', paddingTop: 16 }}>
             {actions.map(a => (
               <button key={a.action} onClick={() => doAction(a.action)} disabled={acting}
                 style={{ padding: '8px 16px', borderRadius: 7, border: `1px solid ${a.color}`, background: 'transparent', color: a.color, fontWeight: 600, fontSize: 13, cursor: 'pointer', opacity: acting ? .6 : 1 }}>
@@ -349,16 +356,16 @@ function CreateModal({ onClose, onCreate }: { onClose: () => void; onCreate: () 
   }
 
   const inputS: React.CSSProperties = {
-    width: '100%', padding: '7px 10px', borderRadius: 6, border: '1px solid var(--jarvis-b)',
-    background: 'var(--jarvis-s)', color: 'var(--jarvis-t)', fontSize: 13, boxSizing: 'border-box',
+    width: '100%', padding: '7px 10px', borderRadius: 6, border: '1px solid var(--jarvis-bd)',
+    background: 'var(--jarvis-bg2)', color: 'var(--jarvis-tx)', fontSize: 13, boxSizing: 'border-box',
   }
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       onClick={onClose}>
       <form onClick={e => e.stopPropagation()} onSubmit={submit}
-        style={{ width: 440, background: 'var(--jarvis-s2)', borderRadius: 12, padding: 24, display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid var(--jarvis-b)' }}>
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--jarvis-t)' }}>New Proposal</h3>
+        style={{ width: 440, background: 'var(--jarvis-cd)', borderRadius: 12, padding: 24, display: 'flex', flexDirection: 'column', gap: 12, border: '1px solid var(--jarvis-bd)' }}>
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--jarvis-tx)' }}>New Proposal</h3>
         {error && <div style={{ color: '#dc2626', fontSize: 12 }}>{error}</div>}
         {([
           ['Title *',          'title',          'text',   'Bridge Expansion — Phase 2'],
@@ -380,11 +387,11 @@ function CreateModal({ onClose, onCreate }: { onClose: () => void; onCreate: () 
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button type="button" onClick={onClose}
-            style={{ padding: '8px 16px', borderRadius: 7, border: '1px solid var(--jarvis-b)', background: 'none', color: 'var(--jarvis-t)', cursor: 'pointer' }}>
+            style={{ padding: '8px 16px', borderRadius: 7, border: '1px solid var(--jarvis-bd)', background: 'none', color: 'var(--jarvis-tx)', cursor: 'pointer' }}>
             Cancel
           </button>
           <button type="submit" disabled={saving}
-            style={{ padding: '8px 18px', borderRadius: 7, border: 'none', background: 'var(--jarvis-a)', color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: saving ? .7 : 1 }}>
+            style={{ padding: '8px 18px', borderRadius: 7, border: 'none', background: 'var(--jarvis-ac)', color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: saving ? .7 : 1 }}>
             {saving ? 'Creating…' : 'Create'}
           </button>
         </div>
@@ -401,7 +408,7 @@ interface Props {
   onNavigate?: (tab: string) => void
 }
 
-export default function ProposalsView(_: Props) {
+export default function ProposalsView({ onNavigate }: Props) {
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [summary,   setSummary]   = useState<PipelineSummary | null>(null)
   const [selected,  setSelected]  = useState<Proposal | null>(null)
@@ -419,7 +426,9 @@ export default function ProposalsView(_: Props) {
       ])
       const pData = await pRes.json() as { proposals: Proposal[] }
       const sData = await sRes.json() as { summary: PipelineSummary }
-      setProposals(pData.proposals ?? [])
+      const list = pData.proposals ?? []
+      setProposals(list)
+      setSelected(s => s && (list.find(p => p.id === s.id) ?? s))
       setSummary(sData.summary)
     } catch { /* network error — list stays empty, user can retry */ } finally { setLoading(false) }
   }, [])
@@ -427,7 +436,7 @@ export default function ProposalsView(_: Props) {
   useEffect(() => { load() }, [load])
 
   const doAction = async (id: string, action: string) => {
-    await fetch(`/api/v1/proposals/${id}/${action}`, { method: 'POST' })
+    await api(`/proposals/${id}/${action}`, { method: 'POST' })
     await load()
   }
 
@@ -435,9 +444,9 @@ export default function ProposalsView(_: Props) {
 
   const btnS = (active: boolean): React.CSSProperties => ({
     padding: '5px 12px', borderRadius: 5, fontSize: 12, cursor: 'pointer',
-    border: '1px solid var(--jarvis-b)', fontWeight: active ? 600 : 400,
-    background: active ? 'var(--jarvis-a)' : 'var(--jarvis-s2)',
-    color:      active ? '#fff'            : 'var(--jarvis-t)',
+    border: '1px solid var(--jarvis-bd)', fontWeight: active ? 600 : 400,
+    background: active ? 'var(--jarvis-ac)' : 'var(--jarvis-cd)',
+    color:      active ? '#fff'            : 'var(--jarvis-tx)',
   })
 
   return (
@@ -446,14 +455,14 @@ export default function ProposalsView(_: Props) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--jarvis-t)' }}>Proposals & Bid Pipeline</h2>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--jarvis-tx)' }}>Proposals & Bid Pipeline</h2>
           <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--jarvis-ts)' }}>Track bids from pursuit to award</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={btnS(view === 'kanban')} onClick={() => setView('kanban')}>⬛ Kanban</button>
           <button style={btnS(view === 'list')}   onClick={() => setView('list')}>≡ List</button>
           <button onClick={() => setShowCreate(true)}
-            style={{ padding: '7px 16px', borderRadius: 7, border: 'none', background: 'var(--jarvis-a)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '7px 16px', borderRadius: 7, border: 'none', background: 'var(--jarvis-ac)', color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
             + New Proposal
           </button>
         </div>
@@ -467,11 +476,11 @@ export default function ProposalsView(_: Props) {
             ['Won',              fmt(summary.byStatus.won.value),  '#22c55e', `${summary.byStatus.won.count} deals`,   'won'],
             ['Submitted',        fmt(summary.byStatus.submitted.value), '#3b82f6', `${summary.byStatus.submitted.count} open`, 'submitted'],
             ['Win Rate',         `${summary.winRate}%`,               summary.winRate >= 50 ? '#22c55e' : '#ef4444', 'Won vs decided', ''],
-            ['Avg Deal',         fmt(summary.avgDealSize),            'var(--jarvis-t)', 'Won deals avg', ''],
+            ['Avg Deal',         fmt(summary.avgDealSize),            'var(--jarvis-tx)', 'Won deals avg', ''],
           ] as [string, string, string, string, string][]).map(([label, val, color, sub, filter]) => (
             <div key={label}
               onClick={filter ? () => { setFilterStatus(filter); setView('list') } : undefined}
-              style={{ flex: '1 1 120px', background: 'var(--jarvis-s2)', border: '1px solid var(--jarvis-b)', borderRadius: 8, padding: '10px 14px', cursor: filter ? 'pointer' : 'default' }}
+              style={{ flex: '1 1 120px', background: 'var(--jarvis-cd)', border: '1px solid var(--jarvis-bd)', borderRadius: 8, padding: '10px 14px', cursor: filter ? 'pointer' : 'default' }}
               onMouseEnter={filter ? e => (e.currentTarget.style.opacity = '.75') : undefined}
               onMouseLeave={filter ? e => (e.currentTarget.style.opacity = '1') : undefined}
             >
@@ -494,7 +503,7 @@ export default function ProposalsView(_: Props) {
               <div key={status}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: STATUS_COLOR[status], display: 'inline-block' }} />
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--jarvis-t)' }}>{STATUS_LABEL[status]}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--jarvis-tx)' }}>{STATUS_LABEL[status]}</span>
                   <span style={{ fontSize: 11, color: 'var(--jarvis-ts)', marginLeft: 'auto' }}>{cols.length}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -502,7 +511,7 @@ export default function ProposalsView(_: Props) {
                     <KanbanCard key={p.id} p={p} onClick={() => setSelected(p)} />
                   ))}
                   {cols.length === 0 && (
-                    <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', textAlign: 'center', padding: '20px 0', border: '1px dashed var(--jarvis-b)', borderRadius: 8 }}>
+                    <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', textAlign: 'center', padding: '20px 0', border: '1px dashed var(--jarvis-bd)', borderRadius: 8 }}>
                       None
                     </div>
                   )}
@@ -515,10 +524,10 @@ export default function ProposalsView(_: Props) {
 
       {/* List */}
       {view === 'list' && (
-        <div style={{ background: 'var(--jarvis-s2)', border: '1px solid var(--jarvis-b)', borderRadius: 10, overflow: 'hidden' }}>
+        <div style={{ background: 'var(--jarvis-cd)', border: '1px solid var(--jarvis-bd)', borderRadius: 10, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--jarvis-b)' }}>
+              <tr style={{ borderBottom: '1px solid var(--jarvis-bd)' }}>
                 {['#', 'Title', 'Client', 'Value', 'Prob.', 'Due', 'Status'].map(h => (
                   <th key={h} style={{ padding: '10px 12px', textAlign: 'left', color: 'var(--jarvis-ts)', fontWeight: 600, fontSize: 11 }}>{h}</th>
                 ))}
@@ -527,9 +536,9 @@ export default function ProposalsView(_: Props) {
             <tbody>
               {proposals.filter(p => filterStatus === 'all' || p.status === filterStatus).map(p => (
                 <tr key={p.id} onClick={() => setSelected(p)}
-                  style={{ borderBottom: '1px solid var(--jarvis-b)', cursor: 'pointer' }}>
+                  style={{ borderBottom: '1px solid var(--jarvis-bd)', cursor: 'pointer' }}>
                   <td style={{ padding: '9px 12px', color: 'var(--jarvis-ts)' }}>P-{String(p.proposalNumber).padStart(3,'0')}</td>
-                  <td style={{ padding: '9px 12px', color: 'var(--jarvis-t)', fontWeight: 500 }}>{p.title}</td>
+                  <td style={{ padding: '9px 12px', color: 'var(--jarvis-tx)', fontWeight: 500 }}>{p.title}</td>
                   <td style={{ padding: '9px 12px', color: 'var(--jarvis-ts)' }}>{p.clientName}</td>
                   <td style={{ padding: '9px 12px', fontWeight: 600, color: '#22c55e' }}>{fmt(p.estimatedValue)}</td>
                   <td style={{ padding: '9px 12px', color: 'var(--jarvis-ts)' }}>{p.probabilityPct}%</td>
@@ -558,6 +567,12 @@ export default function ProposalsView(_: Props) {
           onClose={() => setSelected(null)}
           onAction={doAction}
           onRefresh={load}
+          onOpenProject={projectId => {
+            localStorage.setItem('jarvis-active-project', projectId)
+            // The award created this project, so the shared project list has not seen it.
+            void hydrateProjectsFromBackend()
+            onNavigate?.('lifecycle')
+          }}
         />
       )}
       {showCreate && (

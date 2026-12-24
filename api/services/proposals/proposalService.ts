@@ -4,7 +4,10 @@
  * Full bid pipeline lifecycle: draft → submitted → won | lost | no_bid
  * Weighted pipeline value = SUM(estimated_value * probability_pct / 100) for open proposals.
  */
-import { tenantQuery } from '../../db/pool'
+import type { PoolClient } from 'pg'
+import { tenantQuery, tenantTransaction } from '../../db/pool'
+import { RuleError } from '../epc/common'
+import { clearReview } from './bidLifecycleService'
 
 export type ProposalStatus = 'draft' | 'submitted' | 'won' | 'lost' | 'no_bid'
 
@@ -162,32 +165,46 @@ export async function getProposal(
 
 // ─── Update ───────────────────────────────────────────────────────────────────
 
+/** The price is fixed at submission; any change to it before then clears the internal review. */
+function requirePriceOpen(status: string): void {
+  if (status !== 'draft') throw new RuleError('The price is fixed once a bid has been submitted. Add a best-and-final offer instead.')
+}
+
 export async function updateProposal(
   tenantId: string,
   id:       string,
   patch:    Partial<Omit<CreateProposalInput, 'createdBy'>>,
 ): Promise<Proposal | null> {
-  const res = await tenantQuery(tenantId, `
-    UPDATE proposals SET
-      title           = COALESCE($3, title),
-      client_name     = COALESCE($4, client_name),
-      client_contact  = COALESCE($5, client_contact),
-      bid_due_date    = COALESCE($6, bid_due_date),
-      estimated_value = COALESCE($7, estimated_value),
-      probability_pct = COALESCE($8, probability_pct),
-      notes           = COALESCE($9, notes),
-      updated_at      = NOW()
-    WHERE tenant_id = $1 AND id = $2 AND status IN ('draft','submitted')
-    RETURNING *
-  `, [tenantId, id,
-      patch.title          ?? null,
-      patch.clientName     ?? null,
-      patch.clientContact  ?? null,
-      patch.bidDueDate     ?? null,
-      patch.estimatedValue ?? null,
-      patch.probabilityPct ?? null,
-      patch.notes          ?? null])
-  return res.rows.length ? rowToProposal(res.rows[0] as Record<string, unknown>) : null
+  return tenantTransaction(tenantId, async client => {
+    if (patch.estimatedValue != null) {
+      const p = (await client.query('SELECT status::text, estimated_value FROM proposals WHERE id=$1 FOR UPDATE', [id])).rows[0]
+      if (p && Number(p.estimated_value) !== Number(patch.estimatedValue)) {
+        requirePriceOpen(p.status)
+        await clearReview(client, id)
+      }
+    }
+    const res = await client.query(`
+      UPDATE proposals SET
+        title           = COALESCE($3, title),
+        client_name     = COALESCE($4, client_name),
+        client_contact  = COALESCE($5, client_contact),
+        bid_due_date    = COALESCE($6, bid_due_date),
+        estimated_value = COALESCE($7, estimated_value),
+        probability_pct = COALESCE($8, probability_pct),
+        notes           = COALESCE($9, notes),
+        updated_at      = NOW()
+      WHERE tenant_id = $1 AND id = $2 AND status IN ('draft','submitted')
+      RETURNING *
+    `, [tenantId, id,
+        patch.title          ?? null,
+        patch.clientName     ?? null,
+        patch.clientContact  ?? null,
+        patch.bidDueDate     ?? null,
+        patch.estimatedValue ?? null,
+        patch.probabilityPct ?? null,
+        patch.notes          ?? null])
+    return res.rows.length ? rowToProposal(res.rows[0] as Record<string, unknown>) : null
+  })
 }
 
 // ─── Status transitions ───────────────────────────────────────────────────────
@@ -213,14 +230,6 @@ async function transitionStatus(
   `, [...base, ...extra])
   return res.rows.length ? rowToProposal(res.rows[0] as Record<string, unknown>) : null
 }
-
-export const submitProposal = (tenantId: string, id: string) =>
-  transitionStatus(tenantId, id, 'submitted', ['draft'],
-    `submitted_date = CURRENT_DATE`)
-
-export const markWon = (tenantId: string, id: string) =>
-  transitionStatus(tenantId, id, 'won', ['submitted', 'draft'],
-    `decided_date = CURRENT_DATE, probability_pct = 100`)
 
 export const markLost = (tenantId: string, id: string) =>
   transitionStatus(tenantId, id, 'lost', ['submitted', 'draft'],
@@ -255,12 +264,31 @@ export async function listProposalItems(tenantId: string, proposalId: string): P
   return res.rows.map(r => rowToItem(r as Record<string, unknown>))
 }
 
+/** Runs an item change on a draft bid, then brings the price into line with the items. */
+function changeItems<T>(tenantId: string, proposalId: string, change: (client: PoolClient) => Promise<T | null>): Promise<T | null> {
+  return tenantTransaction(tenantId, async client => {
+    const p = (await client.query('SELECT status::text FROM proposals WHERE id=$1 AND tenant_id=$2 FOR UPDATE', [proposalId, tenantId])).rows[0]
+    if (!p) throw new RuleError('Proposal not found.', 404)
+    requirePriceOpen(p.status)
+    const result = await change(client)
+    if (!result) return null
+    await clearReview(client, proposalId)
+    await client.query(`
+      UPDATE proposals SET
+        estimated_value = (SELECT COALESCE(SUM(total),0) FROM proposal_items WHERE tenant_id=$1 AND proposal_id=$2),
+        updated_at = NOW()
+      WHERE tenant_id=$1 AND id=$2
+    `, [tenantId, proposalId])
+    return result
+  })
+}
+
 export async function addProposalItem(
   tenantId:   string,
   proposalId: string,
   input:      { description: string; quantity?: number; unit?: string; unitCost: number },
 ): Promise<ProposalItem> {
-  const res = await tenantQuery(tenantId, `
+  const item = await changeItems(tenantId, proposalId, async client => (await client.query(`
     INSERT INTO proposal_items
       (tenant_id, proposal_id, sort_order, description, quantity, unit, unit_cost)
     VALUES (
@@ -269,15 +297,8 @@ export async function addProposalItem(
       $3, $4, $5, $6
     )
     RETURNING *
-  `, [tenantId, proposalId, input.description, input.quantity ?? 1, input.unit ?? null, input.unitCost])
-  // Sync estimated_value with items total
-  await tenantQuery(tenantId, `
-    UPDATE proposals SET
-      estimated_value = (SELECT COALESCE(SUM(total),0) FROM proposal_items WHERE tenant_id=$1 AND proposal_id=$2),
-      updated_at = NOW()
-    WHERE tenant_id=$1 AND id=$2
-  `, [tenantId, proposalId])
-  return rowToItem(res.rows[0] as Record<string, unknown>)
+  `, [tenantId, proposalId, input.description, input.quantity ?? 1, input.unit ?? null, input.unitCost])).rows[0])
+  return rowToItem(item as Record<string, unknown>)
 }
 
 /**
@@ -296,7 +317,7 @@ export async function updateProposalItem(
   patch:      Partial<{ description: string; quantity: number; unit: string; unitCost: number }>,
   proposalId: string,
 ): Promise<ProposalItem | null> {
-  const res = await tenantQuery(tenantId, `
+  const row = await changeItems(tenantId, proposalId, async client => (await client.query(`
     UPDATE proposal_items SET
       description = COALESCE($3, description),
       quantity    = COALESCE($4, quantity),
@@ -309,36 +330,19 @@ export async function updateProposalItem(
       patch.quantity    ?? null,
       patch.unit        ?? null,
       patch.unitCost    ?? null,
-      proposalId])
-  if (!res.rows.length) return null
-  const item = rowToItem(res.rows[0] as Record<string, unknown>)
-  await tenantQuery(tenantId, `
-    UPDATE proposals SET
-      estimated_value = (SELECT COALESCE(SUM(total),0) FROM proposal_items WHERE tenant_id=$1 AND proposal_id=$2),
-      updated_at = NOW()
-    WHERE tenant_id=$1 AND id=$2
-  `, [tenantId, item.proposalId])
-  return item
+      proposalId])).rows[0] ?? null)
+  return row ? rowToItem(row as Record<string, unknown>) : null
 }
 
 /** Delete one line item, bound to its parent proposal — see `updateProposalItem`. */
 export async function deleteProposalItem(
   tenantId: string, itemId: string, proposalId: string,
 ): Promise<boolean> {
-  const res = await tenantQuery(tenantId, `
+  const gone = await changeItems(tenantId, proposalId, async client => (await client.query(`
     DELETE FROM proposal_items
      WHERE tenant_id=$1 AND id=$2 AND proposal_id=$3 RETURNING proposal_id
-  `, [tenantId, itemId, proposalId])
-  // Recompute the parent total only when a row was actually removed.
-  if ((res.rowCount ?? 0) > 0) {
-    await tenantQuery(tenantId, `
-      UPDATE proposals SET
-        estimated_value = (SELECT COALESCE(SUM(total),0) FROM proposal_items WHERE tenant_id=$1 AND proposal_id=$2),
-        updated_at = NOW()
-      WHERE tenant_id=$1 AND id=$2
-    `, [tenantId, proposalId])
-  }
-  return (res.rowCount ?? 0) > 0
+  `, [tenantId, itemId, proposalId])).rows[0] ?? null)
+  return gone != null
 }
 
 // ─── Pipeline summary ─────────────────────────────────────────────────────────

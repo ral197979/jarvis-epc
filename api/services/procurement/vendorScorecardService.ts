@@ -3,13 +3,15 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * The vendor is the one entity that links across modules, so this synthesizes a
  * per-vendor standing from real data:
- *   • commitments — subcontract count + committed value, approved billing
+ *   • commitments — subcontract count, committed value (subcontracts plus
+ *     approved purchase orders), approved subcontract billing
  *   • delivery     — purchase-order on-time rate + open at-risk POs
  *   • a 0–100 score and a strong/fair/weak standing
  *
  * `analyzeVendorScorecard` is a PURE function over fetched rows — testable, no LLM.
  */
 import { tenantQuery } from '../../db/pool'
+import { isCommittedPo } from '../epc/rules'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -51,10 +53,10 @@ export function analyzeVendorScorecard(subs: SubRow[], pos: PoRow[], invoices: I
     billedBySub.set(inv.subcontract_id, (billedBySub.get(inv.subcontract_id) ?? 0) + num(inv.gross_amount))
   }
 
-  interface Acc { name: string | null; subs: number; committed: number; billed: number; pos: number; delivered: number; late: number; atRisk: number }
+  interface Acc { name: string | null; subs: number; committed: number; billed: number; pos: number; ordered: number; delivered: number; late: number; atRisk: number }
   const byVendor = new Map<string, Acc>()
   const ensure = (id: string, name: string | null): Acc => {
-    const a = byVendor.get(id) ?? { name, subs: 0, committed: 0, billed: 0, pos: 0, delivered: 0, late: 0, atRisk: 0 }
+    const a = byVendor.get(id) ?? { name, subs: 0, committed: 0, billed: 0, pos: 0, ordered: 0, delivered: 0, late: 0, atRisk: 0 }
     if (!a.name && name) a.name = name
     byVendor.set(id, a); return a
   }
@@ -72,6 +74,7 @@ export function analyzeVendorScorecard(subs: SubRow[], pos: PoRow[], invoices: I
     const a = ensure(po.vendor_id, po.vendor_name ?? null)
     a.pos++
     const status = (po.status ?? '').toLowerCase()
+    if (isCommittedPo(status)) a.ordered += num(po.total_amount)
     const reqd = toDate(po.required_date), deliv = toDate(po.delivery_date)
     if (PO_TERMINAL.has(status) && reqd && deliv) { a.delivered++; if (deliv.getTime() > reqd.getTime()) a.late++ }
     if (!PO_OPEN_EXCLUDE.has(status)) {
@@ -89,7 +92,7 @@ export function analyzeVendorScorecard(subs: SubRow[], pos: PoRow[], invoices: I
     const s = clamp(score)
     return {
       vendorId, vendor: a.name, score: s, standing: (s >= 75 ? 'strong' : s >= 50 ? 'fair' : 'weak') as VendorScore['standing'],
-      subcontracts: a.subs, committedValue: r2(a.committed), billedValue: r2(a.billed),
+      subcontracts: a.subs, committedValue: r2(a.committed + a.ordered), billedValue: r2(a.billed),
       pctBilled: a.committed > 0 ? r2((a.billed / a.committed) * 100) : 0,
       pos: a.pos, poOnTimeRatePct: onTime, atRiskOpenPos: a.atRisk,
     }

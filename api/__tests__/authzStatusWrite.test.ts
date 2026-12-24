@@ -44,6 +44,31 @@ interface RouteBody {
   head: string
 }
 
+/** Service functions with the same-file helpers they call, by exported name. */
+const SERVICE_FUNCTIONS = new Map<string, string>()
+for (const f of fs.readdirSync(path.join(process.cwd(), 'api', 'services'), { recursive: true }) as string[]) {
+  if (!f.endsWith('.ts')) continue
+  const src = fs.readFileSync(path.join(process.cwd(), 'api', 'services', f), 'utf8')
+  const local = new Map([...src.matchAll(/\n(?:export )?(?:async )?function (\w+)\([\s\S]*?\n\}/g)].map(m => [m[1], m[0]]))
+  const reach = (name: string, seen: Set<string>): string => {
+    const own = local.get(name)
+    if (!own || seen.has(name)) return ''
+    seen.add(name)
+    return own + [...own.matchAll(/\b(\w+)\(/g)].map(m => reach(m[1], seen)).join('')
+  }
+  for (const name of local.keys()) SERVICE_FUNCTIONS.set(name, (SERVICE_FUNCTIONS.get(name) ?? '') + reach(name, new Set()))
+}
+
+/**
+ * A `handle(async (c) => service(c.tenantId, …))` route writes nothing itself,
+ * so the service it names is read as part of the handler.
+ */
+function withDelegate(body: string): string {
+  if (!/\bhandle\(async \(c\)/.test(body)) return body
+  const called = [...body.matchAll(/\b(\w+)\(c\.tenantId/g)].map(m => SERVICE_FUNCTIONS.get(m[1]) ?? '')
+  return [body, ...called].join('\n')
+}
+
 /** Every non-GET route declaration, with its handler source. */
 function mutationHandlers(): RouteBody[] {
   const out: RouteBody[] = []
@@ -62,7 +87,7 @@ function mutationHandlers(): RouteBody[] {
       out.push({
         file, router: d.router, method: d.method, path: d.path,
         key: endpointKey(file, d.router, d.method, d.path),
-        body: src.slice(d.idx, end),
+        body: withDelegate(src.slice(d.idx, end)),
         head: src.slice(d.after, Math.min(end, d.after + 160)),
       })
     }
@@ -86,6 +111,8 @@ function writesStateFromBody(body: string): string[] {
   }
   for (const q of body.matchAll(/\b(?:req\.body|body|b)\s*\.\s*(\w+)/g)) if (STATE_FIELD.test(q[1])) hits.add(q[1])
   for (const q of body.matchAll(/\bbody\s*\[\s*'(\w+)'\s*\]/g)) if (STATE_FIELD.test(q[1])) hits.add(q[1])
+  // The `Body` field reader: b.text('status'), b.requiredOneOf('stage', …).
+  for (const q of body.matchAll(/\bb\.\w+\('(\w+)'/g)) if (STATE_FIELD.test(q[1])) hits.add(q[1])
   for (const d of body.matchAll(/\{([^}]*)\}\s*=\s*req\.body|req\.body\s+as\s*\{([^}]*)\}/g)) {
     for (const q of (d[1] ?? d[2] ?? '').matchAll(/(\w+)/g)) if (STATE_FIELD.test(q[1])) hits.add(q[1])
   }

@@ -1,17 +1,17 @@
 {
   "generatedFrom": "endpoint-inventory + route-data-access + schema-project-parent-map",
   "counters": {
-    "TOTAL_API_ENDPOINTS": 785,
+    "TOTAL_API_ENDPOINTS": 860,
     "DISPOSITIONS": {
       "SERVICE_BOUNDARY": 31,
-      "TENANT_GLOBAL": 254,
-      "NO_PROJECT_PARENT": 39,
+      "TENANT_GLOBAL": 262,
+      "NO_PROJECT_PARENT": 40,
       "PROJECT_CHILD_TENANT_COLLECTION": 50,
-      "PROJECT_CHILD_RECORD_ID": 189,
-      "UNRESOLVED_DATA_ACCESS": 35,
+      "PROJECT_CHILD_RECORD_ID": 227,
+      "UNRESOLVED_DATA_ACCESS": 41,
       "SELF_SCOPED": 16,
       "PROJECT_CHILD_BODY_PROJECT": 13,
-      "PROJECT_CHILD_PATH_PROJECT": 109,
+      "PROJECT_CHILD_PATH_PROJECT": 131,
       "CROSSDOMAIN": 1,
       "PLATFORM_GLOBAL": 40,
       "PROJECT_CREATE_NO_EXISTING_SCOPE": 1,
@@ -20,70 +20,70 @@
       "PUBLIC_UNAUTHENTICATED": 1
     },
     "UNEXPLAINED": 0,
-    "PROJECT_BOUND_TOTAL": 365,
+    "PROJECT_BOUND_TOTAL": 425,
     "PROJECT_BOUND_BY_OPERATION": {
-      "READ_COLLECTION": 115,
-      "READ_DIRECT_ID": 65,
-      "MUTATION_UPDATE": 46,
-      "MUTATION_CREATE": 85,
-      "MUTATION_DELETE": 23,
-      "MUTATION_CONSEQUENTIAL": 31
+      "READ_COLLECTION": 126,
+      "READ_DIRECT_ID": 68,
+      "MUTATION_UPDATE": 55,
+      "MUTATION_CREATE": 105,
+      "MUTATION_DELETE": 30,
+      "MUTATION_CONSEQUENTIAL": 41
     },
     "MUTATIONS": {
-      "total": 413,
-      "projectBound": 185,
+      "total": 472,
+      "projectBound": 231,
       "byDisposition": {
         "SERVICE_BOUNDARY": 17,
-        "TENANT_GLOBAL": 137,
+        "TENANT_GLOBAL": 144,
         "NO_PROJECT_PARENT": 29,
-        "PROJECT_CHILD_RECORD_ID": 128,
+        "PROJECT_CHILD_RECORD_ID": 163,
         "SELF_SCOPED": 9,
-        "UNRESOLVED_DATA_ACCESS": 15,
+        "UNRESOLVED_DATA_ACCESS": 21,
         "PROJECT_CHILD_BODY_PROJECT": 13,
         "CROSSDOMAIN": 1,
         "PLATFORM_GLOBAL": 18,
-        "PROJECT_CHILD_PATH_PROJECT": 41,
+        "PROJECT_CHILD_PATH_PROJECT": 52,
         "PROJECT_CREATE_NO_EXISTING_SCOPE": 1,
         "PROJECT_ROOT_EXISTING": 3,
         "DEAD_OR_UNMOUNTED": 1
       },
-      "consequentialProjectBound": 31,
-      "projectBoundWithNoProjectPredicateInSql": 177
+      "consequentialProjectBound": 41,
+      "projectBoundWithNoProjectPredicateInSql": 221
     },
     "DIRECT_ID_READS": {
-      "total": 138,
-      "projectBound": 65
+      "total": 143,
+      "projectBound": 68
     },
     "READ_COLLECTIONS": {
-      "total": 234,
-      "projectBound": 115
+      "total": 245,
+      "projectBound": 126
     },
     "SELF_SCOPED": 16,
-    "DEFERRED_SCOPE_MODEL_UNRESOLVED": 35,
+    "DEFERRED_SCOPE_MODEL_UNRESOLVED": 41,
     "FUNCTIONAL_CAPABILITY": {
-      "guarded": 749,
+      "guarded": 824,
       "unguarded": 36
     },
     "RECORD_SCOPE": {
-      "candidates": 365,
-      "protected": 327,
-      "deferred": 38,
+      "candidates": 425,
+      "protected": 383,
+      "deferred": 42,
       "unexplained": 0
     },
-    "RECORD_SCOPE_PROTECTED_AT_THIS_COMMIT": 370,
+    "RECORD_SCOPE_PROTECTED_AT_THIS_COMMIT": 433,
     "PROJECT_BOUND_PROTECTED_BY_OPERATION": {
-      "READ_DIRECT_ID": 61,
-      "MUTATION_CREATE": 79,
-      "MUTATION_DELETE": 22,
-      "MUTATION_CONSEQUENTIAL": 31,
-      "MUTATION_UPDATE": 45,
-      "READ_COLLECTION": 89
+      "READ_DIRECT_ID": 64,
+      "MUTATION_CREATE": 96,
+      "MUTATION_DELETE": 29,
+      "MUTATION_UPDATE": 53,
+      "MUTATION_CONSEQUENTIAL": 41,
+      "READ_COLLECTION": 100
     },
     "PROJECT_BOUND_DEFERRED_BY_OPERATION": {
       "READ_COLLECTION": 26,
       "READ_DIRECT_ID": 4,
-      "MUTATION_UPDATE": 1,
-      "MUTATION_CREATE": 6,
+      "MUTATION_UPDATE": 2,
+      "MUTATION_CREATE": 9,
       "MUTATION_DELETE": 1
     }
   },
@@ -4330,7 +4330,7 @@
       "method": "GET",
       "path": "/api/v1/bid-packages/:id",
       "file": "api/routes/subcontracts.ts",
-      "line": 88,
+      "line": 107,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4363,10 +4363,50 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/bid-packages/:id",
+      "file": "api/routes/subcontracts.ts",
+      "line": 88,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_packages",
+      "writeTables": [
+        "bid_packages"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/cancel",
       "file": "api/routes/subcontracts.ts",
-      "line": 115,
+      "line": 134,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4406,47 +4446,7 @@
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/close",
       "file": "api/routes/subcontracts.ts",
-      "line": 106,
-      "operationType": "MUTATION_CONSEQUENTIAL",
-      "disposition": "PROJECT_CHILD_RECORD_ID",
-      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
-      "projectBound": true,
-      "functionalAuthority": [
-        "requireAuth",
-        "requireTenant"
-      ],
-      "capabilities": [
-        "procurement.approve"
-      ],
-      "hasCapability": true,
-      "recordScopeCalls": [
-        "requireRecordScope"
-      ],
-      "enforcesRecordScope": true,
-      "primaryTable": "bid_packages",
-      "writeTables": [
-        "bid_packages"
-      ],
-      "writeScopeColumns": [
-        "tenant_id"
-      ],
-      "projectScopeStrategy": "DIRECT_COLUMN",
-      "projectParent": {
-        "strategy": "DIRECT_COLUMN",
-        "column": "project_id",
-        "nullable": null
-      },
-      "sqlScopesByProject": false,
-      "sqlScopesByTenant": true,
-      "bodyProjectRefs": [],
-      "tableResolution": "SERVICE",
-      "status": "PROTECTED_PHASE3"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/bid-packages/:id/issue",
-      "file": "api/routes/subcontracts.ts",
-      "line": 97,
+      "line": 125,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4484,9 +4484,125 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/bid-packages/:id/evaluation",
+      "file": "api/routes/subcontracts.ts",
+      "line": 156,
+      "operationType": "READ_DIRECT_ID",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_packages",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-packages/:id/issue",
+      "file": "api/routes/subcontracts.ts",
+      "line": 116,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_packages",
+      "writeTables": [
+        "bid_packages"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-packages/:id/rescind-award",
+      "file": "api/routes/subcontracts.ts",
+      "line": 177,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_packages",
+      "writeTables": [
+        "bid_packages",
+        "bid_submissions",
+        "purchase_orders"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/bid-packages/:id/submissions",
       "file": "api/routes/subcontracts.ts",
-      "line": 126,
+      "line": 145,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4527,8 +4643,103 @@
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/submissions",
       "file": "api/routes/subcontracts.ts",
-      "line": 134,
+      "line": 153,
       "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_offers",
+      "writeTables": [
+        "bid_offers",
+        "bid_submissions"
+      ],
+      "writeScopeColumns": [
+        "created_by"
+      ],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/award",
+      "file": "api/routes/subcontracts.ts",
+      "line": 174,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_packages",
+      "writeTables": [
+        "bid_packages",
+        "bid_submissions",
+        "purchase_orders",
+        "subcontracts"
+      ],
+      "writeScopeColumns": [
+        "project_id",
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": true,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/bid-submissions/:id/evaluation",
+      "file": "api/routes/subcontracts.ts",
+      "line": 159,
+      "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
       "projectBound": true,
@@ -4568,9 +4779,9 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/bid-submissions/:id/award",
+      "path": "/api/v1/bid-submissions/:id/leveling",
       "file": "api/routes/subcontracts.ts",
-      "line": 144,
+      "line": 162,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4580,31 +4791,175 @@
         "requireTenant"
       ],
       "capabilities": [
-        "procurement.approve"
+        "procurement.write"
       ],
       "hasCapability": true,
       "recordScopeCalls": [
         "requireRecordScope"
       ],
       "enforcesRecordScope": true,
-      "primaryTable": "bid_packages",
+      "primaryTable": "bid_leveling_items",
       "writeTables": [
-        "bid_packages",
-        "bid_submissions",
-        "subcontracts"
+        "bid_leveling_items"
       ],
-      "writeScopeColumns": [
-        "project_id",
-        "tenant_id"
-      ],
-      "projectScopeStrategy": "DIRECT_COLUMN",
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
       "projectParent": {
-        "strategy": "DIRECT_COLUMN",
-        "column": "project_id",
-        "nullable": null
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
       },
-      "sqlScopesByProject": true,
-      "sqlScopesByTenant": true,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/bid-submissions/:id/leveling/:itemId",
+      "file": "api/routes/subcontracts.ts",
+      "line": 165,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_leveling_items",
+      "writeTables": [
+        "bid_leveling_items"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/offers",
+      "file": "api/routes/subcontracts.ts",
+      "line": 168,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_offers",
+      "writeTables": [
+        "bid_offers"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/withdraw",
+      "file": "api/routes/subcontracts.ts",
+      "line": 171,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "bid_submissions",
+      "writeTables": [
+        "bid_submissions"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
       "bodyProjectRefs": [],
       "tableResolution": "SERVICE",
       "status": "PROTECTED_PHASE3"
@@ -4805,7 +5160,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/ava-estimate",
       "file": "api/routes/estimating.ts",
-      "line": 286,
+      "line": 306,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_BODY_PROJECT",
       "dispositionReason": "project selected by a project id in the request body (HOB §16)",
@@ -4845,7 +5200,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/elements",
       "file": "api/routes/estimating.ts",
-      "line": 110,
+      "line": 114,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -4879,7 +5234,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/elements/:id",
       "file": "api/routes/estimating.ts",
-      "line": 129,
+      "line": 133,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -4913,7 +5268,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/elements/:id/link",
       "file": "api/routes/estimating.ts",
-      "line": 141,
+      "line": 145,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -4951,7 +5306,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/parse-elements",
       "file": "api/routes/estimating.ts",
-      "line": 71,
+      "line": 75,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -4992,7 +5347,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/parse-job",
       "file": "api/routes/estimating.ts",
-      "line": 99,
+      "line": 103,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5026,7 +5381,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/parse-job",
       "file": "api/routes/estimating.ts",
-      "line": 87,
+      "line": 91,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5062,7 +5417,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/quantity-summary",
       "file": "api/routes/estimating.ts",
-      "line": 156,
+      "line": 160,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5096,7 +5451,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/takeoff",
       "file": "api/routes/estimating.ts",
-      "line": 193,
+      "line": 197,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5130,7 +5485,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/takeoff",
       "file": "api/routes/estimating.ts",
-      "line": 168,
+      "line": 172,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5166,7 +5521,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/takeoff/auto",
       "file": "api/routes/estimating.ts",
-      "line": 182,
+      "line": 186,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -5959,6 +6314,230 @@
       "primaryTable": "change_orders",
       "writeTables": [
         "change_orders"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/reject",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 45,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/settle",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 42,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "claims",
+      "writeTables": [
+        "claims"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/submit",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 39,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "claims",
+      "writeTables": [
+        "claims"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/withdraw",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 48,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/closeout-items/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 51,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "closeout_items",
+      "writeTables": [
+        "closeout_items"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/closeout-items/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 39,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "closeout_items",
+      "writeTables": [
+        "closeout_items"
       ],
       "writeScopeColumns": [
         "tenant_id"
@@ -7773,7 +8352,7 @@
       "method": "GET",
       "path": "/api/v1/cost-items/search",
       "file": "api/routes/estimating.ts",
-      "line": 205,
+      "line": 209,
       "operationType": "READ_COLLECTION",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -8077,7 +8656,7 @@
       "method": "DELETE",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 116,
+      "line": 129,
       "operationType": "MUTATION_DELETE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8117,7 +8696,7 @@
       "method": "GET",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 83,
+      "line": 86,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8153,7 +8732,7 @@
       "method": "PATCH",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 96,
+      "line": 99,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8190,10 +8769,48 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/drawings/:id/issue",
+      "file": "api/routes/drawings.ts",
+      "line": 142,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "drawings",
+      "writeTables": [
+        "drawings"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/drawings/:id/markups",
       "file": "api/routes/drawings.ts",
-      "line": 166,
+      "line": 187,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8234,7 +8851,7 @@
       "method": "POST",
       "path": "/api/v1/drawings/:id/markups",
       "file": "api/routes/drawings.ts",
-      "line": 185,
+      "line": 206,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8277,7 +8894,7 @@
       "method": "GET",
       "path": "/api/v1/drawings/:id/revisions",
       "file": "api/routes/drawings.ts",
-      "line": 129,
+      "line": 146,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -8318,7 +8935,7 @@
       "method": "POST",
       "path": "/api/v1/drawings/:id/revisions",
       "file": "api/routes/drawings.ts",
-      "line": 142,
+      "line": 159,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -11372,7 +11989,7 @@
       "method": "GET",
       "path": "/api/v1/estimates",
       "file": "api/routes/estimating.ts",
-      "line": 233,
+      "line": 237,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_TENANT_COLLECTION",
       "dispositionReason": "tenant-level collection whose returned rows reach a project (Phase 3F §4)",
@@ -11406,7 +12023,7 @@
       "method": "POST",
       "path": "/api/v1/estimates",
       "file": "api/routes/estimating.ts",
-      "line": 221,
+      "line": 225,
       "operationType": "MUTATION_CREATE",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -11442,7 +12059,7 @@
       "method": "GET",
       "path": "/api/v1/estimates/:id",
       "file": "api/routes/estimating.ts",
-      "line": 244,
+      "line": 248,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -11475,10 +12092,48 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/estimates/:id",
+      "file": "api/routes/estimating.ts",
+      "line": 275,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "estimates",
+      "writeTables": [
+        "estimates"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/estimates/:id/approve",
       "file": "api/routes/estimating.ts",
-      "line": 270,
+      "line": 289,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -11518,7 +12173,7 @@
       "method": "POST",
       "path": "/api/v1/estimates/:id/lines",
       "file": "api/routes/estimating.ts",
-      "line": 255,
+      "line": 259,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -11537,8 +12192,7 @@
       "enforcesRecordScope": true,
       "primaryTable": "estimates",
       "writeTables": [
-        "estimate_lines",
-        "estimates"
+        "estimate_lines"
       ],
       "writeScopeColumns": [],
       "projectScopeStrategy": "DIRECT_COLUMN",
@@ -11549,6 +12203,46 @@
       },
       "sqlScopesByProject": false,
       "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/estimates/:id/lines/:lineId",
+      "file": "api/routes/estimating.ts",
+      "line": 282,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "estimates",
+      "writeTables": [
+        "estimate_lines"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
       "bodyProjectRefs": [],
       "tableResolution": "SERVICE",
       "status": "PROTECTED_PHASE3"
@@ -12731,6 +13425,180 @@
       "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/hazop-items/:id",
+      "file": "api/routes/hazop.ts",
+      "line": 35,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_items",
+      "writeTables": [
+        "hazop_items"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "study_id",
+            "table": "hazop_studies",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hazop-items/:id/close",
+      "file": "api/routes/hazop.ts",
+      "line": 38,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_items",
+      "writeTables": [
+        "hazop_items"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "study_id",
+            "table": "hazop_studies",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/hazop-studies/:id/items",
+      "file": "api/routes/hazop.ts",
+      "line": 29,
+      "operationType": "READ_DIRECT_ID",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_items",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "study_id",
+            "table": "hazop_studies",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hazop-studies/:id/items",
+      "file": "api/routes/hazop.ts",
+      "line": 32,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_items",
+      "writeTables": [
+        "hazop_items"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "study_id",
+            "table": "hazop_studies",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/inspection-templates",
       "file": "api/routes/inspections.ts",
@@ -13122,7 +13990,7 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/contract",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 60,
+      "line": 77,
       "operationType": "READ_COLLECTION",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -13149,10 +14017,84 @@
       "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
     },
     {
-      "method": "POST",
-      "path": "/api/v1/integrations/accounting/emit/:type/:id",
+      "method": "GET",
+      "path": "/api/v1/integrations/accounting/currency/:projectId",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 175,
+      "line": 337,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "accounting_currency_declarations",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/integrations/accounting/currency/:projectId",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 357,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "accounting.currency.declare"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "accounting_currency_declarations",
+      "writeTables": [
+        "accounting_currency_declarations"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/commitment/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 294,
       "operationType": "MUTATION_CREATE",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -13162,7 +14104,7 @@
         "requireTenant"
       ],
       "capabilities": [
-        "cost.approve"
+        "accounting.commitments.emit"
       ],
       "hasCapability": true,
       "recordScopeCalls": [
@@ -13181,10 +14123,104 @@
       "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/payable_invoice/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 280,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "accounting.payables.emit"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "authorizeRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/receivable_application/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 266,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "accounting.receivables.emit"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "authorizeRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/vendor/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 316,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "accounting.masterdata.emit"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/integrations/accounting/outbound/:type/:id",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 96,
+      "line": 138,
       "operationType": "READ_DIRECT_ID",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -13216,7 +14252,7 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/party/:projectId/:provider",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 137,
+      "line": 187,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -13252,7 +14288,7 @@
       "method": "PUT",
       "path": "/api/v1/integrations/accounting/party/:projectId/:provider",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 149,
+      "line": 199,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -13262,7 +14298,7 @@
         "requireTenant"
       ],
       "capabilities": [
-        "cost.approve"
+        "accounting.receivables.emit"
       ],
       "hasCapability": true,
       "recordScopeCalls": [
@@ -13290,7 +14326,7 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/status/:type/:id",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 210,
+      "line": 389,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -14511,7 +15547,7 @@
       "method": "DELETE",
       "path": "/api/v1/markups/:markupId",
       "file": "api/routes/drawings.ts",
-      "line": 227,
+      "line": 248,
       "operationType": "MUTATION_DELETE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -14556,7 +15592,7 @@
       "method": "PATCH",
       "path": "/api/v1/markups/:markupId",
       "file": "api/routes/drawings.ts",
-      "line": 203,
+      "line": 224,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -16785,6 +17821,86 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "DELETE",
+      "path": "/api/v1/performance-guarantees/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 48,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "performance_guarantees",
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/performance-guarantees/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 30,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "performance_guarantees",
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/policies",
       "file": "api/routes/policies.ts",
@@ -17842,7 +18958,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/bid-packages",
       "file": "api/routes/subcontracts.ts",
-      "line": 72,
+      "line": 91,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -17878,7 +18994,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/bid-packages",
       "file": "api/routes/subcontracts.ts",
-      "line": 62,
+      "line": 75,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -17919,7 +19035,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/bid-packages/summary",
       "file": "api/routes/subcontracts.ts",
-      "line": 80,
+      "line": 99,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -18382,6 +19498,156 @@
       "primaryTable": "change_orders",
       "writeTables": [
         "evm_actuals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/claims",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 33,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "claims",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/claims",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 36,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "claims",
+      "writeTables": [
+        "claims"
+      ],
+      "writeScopeColumns": [
+        "project_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": true,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/closeout-items",
+      "file": "api/routes/closeout.ts",
+      "line": 33,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "closeout_items",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/closeout-items",
+      "file": "api/routes/closeout.ts",
+      "line": 36,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "closeout_items",
+      "writeTables": [
+        "closeout_items"
       ],
       "writeScopeColumns": [],
       "projectScopeStrategy": "DIRECT_COLUMN",
@@ -18881,9 +20147,83 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/delay-damages",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 51,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "delay_damage_terms",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:projectId/delay-damages",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 54,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "delay_damage_terms",
+      "writeTables": [
+        "delay_damage_terms"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/drawings",
       "file": "api/routes/drawings.ts",
-      "line": 32,
+      "line": 35,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -18919,7 +20259,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/drawings",
       "file": "api/routes/drawings.ts",
-      "line": 59,
+      "line": 62,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -19311,6 +20651,80 @@
       "primaryTable": "project_gates",
       "writeTables": [
         "project_gates"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/hazop-studies",
+      "file": "api/routes/hazop.ts",
+      "line": 23,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_studies",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/hazop-studies",
+      "file": "api/routes/hazop.ts",
+      "line": 26,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "engineering.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "hazop_studies",
+      "writeTables": [
+        "hazop_studies"
       ],
       "writeScopeColumns": [],
       "projectScopeStrategy": "DIRECT_COLUMN",
@@ -19850,6 +21264,80 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/performance-guarantees",
+      "file": "api/routes/closeout.ts",
+      "line": 24,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "performance_guarantees",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/performance-guarantees",
+      "file": "api/routes/closeout.ts",
+      "line": 27,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "performance_guarantees",
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/procurement-risk",
       "file": "api/routes/procurementRisk.ts",
       "line": 19,
@@ -20109,7 +21597,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 193,
+      "line": 241,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20141,7 +21629,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 197,
+      "line": 245,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20173,7 +21661,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/incidents",
       "file": "api/routes/safety.ts",
-      "line": 72,
+      "line": 79,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20209,7 +21697,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/incidents",
       "file": "api/routes/safety.ts",
-      "line": 78,
+      "line": 85,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20247,7 +21735,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/intelligence",
       "file": "api/routes/safety.ts",
-      "line": 101,
+      "line": 108,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20280,9 +21768,83 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/jhas",
+      "file": "api/routes/safety.ts",
+      "line": 119,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "jhas",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/jhas",
+      "file": "api/routes/safety.ts",
+      "line": 122,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "jhas",
+      "writeTables": [
+        "jhas"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/observations",
       "file": "api/routes/safety.ts",
-      "line": 43,
+      "line": 50,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20318,7 +21880,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/observations",
       "file": "api/routes/safety.ts",
-      "line": 49,
+      "line": 56,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20354,9 +21916,159 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/permits",
+      "file": "api/routes/safety.ts",
+      "line": 134,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "work_permits",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/permits",
+      "file": "api/routes/safety.ts",
+      "line": 137,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "writeScopeColumns": [
+        "project_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": true,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/toolbox-talks",
+      "file": "api/routes/safety.ts",
+      "line": 149,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "toolbox_talks",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/toolbox-talks",
+      "file": "api/routes/safety.ts",
+      "line": 152,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "toolbox_talks",
+      "writeTables": [
+        "toolbox_talks"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/trir",
       "file": "api/routes/safety.ts",
-      "line": 214,
+      "line": 262,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20462,6 +22174,80 @@
       "writeScopeColumns": [],
       "projectScopeStrategy": "UNKNOWN_TABLE",
       "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/securities",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 24,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "project_securities",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/securities",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 27,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "project_securities",
+      "writeTables": [
+        "project_securities"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
       "sqlScopesByProject": false,
       "sqlScopesByTenant": false,
       "bodyProjectRefs": [],
@@ -20661,7 +22447,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/subcontracts",
       "file": "api/routes/subcontracts.ts",
-      "line": 167,
+      "line": 200,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -20697,7 +22483,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/subcontracts",
       "file": "api/routes/subcontracts.ts",
-      "line": 155,
+      "line": 182,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_PATH_PROJECT",
       "dispositionReason": "project identified directly by a path parameter",
@@ -21131,9 +22917,83 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/warranties",
+      "file": "api/routes/closeout.ts",
+      "line": 42,
+      "operationType": "READ_COLLECTION",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "warranties",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/warranties",
+      "file": "api/routes/closeout.ts",
+      "line": 45,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_PATH_PROJECT",
+      "dispositionReason": "project identified directly by a path parameter",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireProjectScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "warranties",
+      "writeTables": [
+        "warranties"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/proposals",
       "file": "api/routes/proposals.ts",
-      "line": 65,
+      "line": 85,
       "operationType": "READ_COLLECTION",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21165,7 +23025,7 @@
       "method": "POST",
       "path": "/api/v1/proposals",
       "file": "api/routes/proposals.ts",
-      "line": 55,
+      "line": 75,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21201,7 +23061,7 @@
       "method": "GET",
       "path": "/api/v1/proposals/:id",
       "file": "api/routes/proposals.ts",
-      "line": 78,
+      "line": 98,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21233,7 +23093,7 @@
       "method": "PATCH",
       "path": "/api/v1/proposals/:id",
       "file": "api/routes/proposals.ts",
-      "line": 87,
+      "line": 107,
       "operationType": "MUTATION_UPDATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21266,10 +23126,125 @@
       "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/award",
+      "file": "api/routes/proposals.ts",
+      "line": 122,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.write",
+        "crm.approve",
+        "project.members.manage",
+        "project.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "budget_items",
+      "writeTables": [
+        "budget_items",
+        "budgets",
+        "projects",
+        "proposals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "budget_id",
+            "table": "budgets",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "CANDIDATE_PHASE3C"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/proposals/:id/bid",
+      "file": "api/routes/proposals.ts",
+      "line": 148,
+      "operationType": "READ_DIRECT_ID",
+      "disposition": "NO_PROJECT_PARENT",
+      "dispositionReason": "tables resolved, and none of them reaches a project",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposals",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_NO_PROJECT_PARENT"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/proposals/:id/bid",
+      "file": "api/routes/proposals.ts",
+      "line": 151,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "estimates",
+      "writeTables": [
+        "proposals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "CANDIDATE_PHASE3C"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/proposals/:id/items",
       "file": "api/routes/proposals.ts",
-      "line": 136,
+      "line": 174,
       "operationType": "READ_DIRECT_ID",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21285,14 +23260,18 @@
       "recordScopeCalls": [],
       "enforcesRecordScope": false,
       "primaryTable": "proposal_items",
-      "writeTables": [],
-      "writeScopeColumns": [],
+      "writeTables": [
+        "proposals"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
       "projectScopeStrategy": "NO_PROJECT_PARENT",
       "projectParent": {
         "strategy": "NO_PROJECT_PARENT"
       },
       "sqlScopesByProject": false,
-      "sqlScopesByTenant": false,
+      "sqlScopesByTenant": true,
       "bodyProjectRefs": [],
       "tableResolution": "SERVICE",
       "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
@@ -21301,7 +23280,7 @@
       "method": "POST",
       "path": "/api/v1/proposals/:id/items",
       "file": "api/routes/proposals.ts",
-      "line": 144,
+      "line": 182,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21318,8 +23297,7 @@
       "enforcesRecordScope": false,
       "primaryTable": "proposal_items",
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
       ],
       "writeScopeColumns": [
         "tenant_id"
@@ -21338,7 +23316,7 @@
       "method": "DELETE",
       "path": "/api/v1/proposals/:id/items/:itemId",
       "file": "api/routes/proposals.ts",
-      "line": 163,
+      "line": 201,
       "operationType": "MUTATION_DELETE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21355,8 +23333,7 @@
       "enforcesRecordScope": false,
       "primaryTable": "proposal_items",
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
       ],
       "writeScopeColumns": [
         "tenant_id"
@@ -21375,7 +23352,7 @@
       "method": "PATCH",
       "path": "/api/v1/proposals/:id/items/:itemId",
       "file": "api/routes/proposals.ts",
-      "line": 154,
+      "line": 192,
       "operationType": "MUTATION_UPDATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21392,8 +23369,77 @@
       "enforcesRecordScope": false,
       "primaryTable": "proposal_items",
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/log",
+      "file": "api/routes/proposals.ts",
+      "line": 157,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposal_log",
+      "writeTables": [
+        "proposal_log"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/log/:entryId/answer",
+      "file": "api/routes/proposals.ts",
+      "line": 160,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposal_log",
+      "writeTables": [
+        "proposal_log"
       ],
       "writeScopeColumns": [
         "tenant_id"
@@ -21412,7 +23458,7 @@
       "method": "POST",
       "path": "/api/v1/proposals/:id/lost",
       "file": "api/routes/proposals.ts",
-      "line": 116,
+      "line": 128,
       "operationType": "MUTATION_CREATE",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -21442,7 +23488,7 @@
       "method": "POST",
       "path": "/api/v1/proposals/:id/no-bid",
       "file": "api/routes/proposals.ts",
-      "line": 125,
+      "line": 137,
       "operationType": "MUTATION_CREATE",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -21470,9 +23516,196 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/proposals/:id/notice-to-proceed",
+      "file": "api/routes/proposals.ts",
+      "line": 125,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.approve",
+        "project.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "projects",
+      "writeTables": [
+        "projects",
+        "proposals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "PROJECT_ROOT",
+      "projectParent": {
+        "strategy": "PROJECT_ROOT",
+        "column": "id"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "CANDIDATE_PHASE3C"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/offers",
+      "file": "api/routes/proposals.ts",
+      "line": 169,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "bid_offers",
+      "writeTables": [
+        "bid_offers"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "CANDIDATE_PHASE3C"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/request-review",
+      "file": "api/routes/proposals.ts",
+      "line": 163,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposals",
+      "writeTables": [
+        "proposals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/review",
+      "file": "api/routes/proposals.ts",
+      "line": 166,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposals",
+      "writeTables": [
+        "proposals"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/stage",
+      "file": "api/routes/proposals.ts",
+      "line": 154,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "crm.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "proposals",
+      "writeTables": [
+        "proposals"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/proposals/:id/submit",
       "file": "api/routes/proposals.ts",
-      "line": 98,
+      "line": 118,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21487,13 +23720,16 @@
       "hasCapability": true,
       "recordScopeCalls": [],
       "enforcesRecordScope": false,
-      "primaryTable": "pga_evolution_proposals",
+      "primaryTable": "proposal_offers",
       "writeTables": [
-        "pga_evolution_proposals"
+        "proposal_offers",
+        "proposals"
       ],
       "writeScopeColumns": [],
-      "projectScopeStrategy": "UNKNOWN_TABLE",
-      "projectParent": null,
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
       "sqlScopesByProject": false,
       "sqlScopesByTenant": false,
       "bodyProjectRefs": [],
@@ -21501,40 +23737,10 @@
       "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
     },
     {
-      "method": "POST",
-      "path": "/api/v1/proposals/:id/won",
-      "file": "api/routes/proposals.ts",
-      "line": 107,
-      "operationType": "MUTATION_CREATE",
-      "disposition": "UNRESOLVED_DATA_ACCESS",
-      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
-      "projectBound": false,
-      "functionalAuthority": [
-        "requireAuth",
-        "requireTenant"
-      ],
-      "capabilities": [
-        "crm.approve"
-      ],
-      "hasCapability": true,
-      "recordScopeCalls": [],
-      "enforcesRecordScope": false,
-      "primaryTable": null,
-      "writeTables": [],
-      "writeScopeColumns": [],
-      "projectScopeStrategy": "NO_TABLE_RESOLVED",
-      "projectParent": null,
-      "sqlScopesByProject": false,
-      "sqlScopesByTenant": false,
-      "bodyProjectRefs": [],
-      "tableResolution": "UNRESOLVED",
-      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
-    },
-    {
       "method": "GET",
       "path": "/api/v1/proposals/summary",
       "file": "api/routes/proposals.ts",
-      "line": 45,
+      "line": 65,
       "operationType": "READ_COLLECTION",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -21917,7 +24123,7 @@
       "method": "GET",
       "path": "/api/v1/purchase-orders",
       "file": "api/routes/procurement.ts",
-      "line": 163,
+      "line": 182,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_TENANT_COLLECTION",
       "dispositionReason": "tenant-level collection whose returned rows reach a project (Phase 3F §4)",
@@ -21953,7 +24159,7 @@
       "method": "POST",
       "path": "/api/v1/purchase-orders",
       "file": "api/routes/procurement.ts",
-      "line": 232,
+      "line": 251,
       "operationType": "MUTATION_CREATE",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -21966,8 +24172,10 @@
         "procurement.write"
       ],
       "hasCapability": true,
-      "recordScopeCalls": [],
-      "enforcesRecordScope": false,
+      "recordScopeCalls": [
+        "requireBodyProjectScope"
+      ],
+      "enforcesRecordScope": true,
       "primaryTable": "purchase_orders",
       "writeTables": [
         "purchase_orders"
@@ -21982,14 +24190,14 @@
       "sqlScopesByProject": false,
       "sqlScopesByTenant": false,
       "bodyProjectRefs": [],
-      "tableResolution": "HANDLER_SQL",
+      "tableResolution": "SERVICE",
       "status": "OUT_OF_PHASE3C_NO_PROJECT_PARENT"
     },
     {
       "method": "GET",
       "path": "/api/v1/purchase-orders/:id",
       "file": "api/routes/procurement.ts",
-      "line": 212,
+      "line": 231,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22025,7 +24233,7 @@
       "method": "PATCH",
       "path": "/api/v1/purchase-orders/:id",
       "file": "api/routes/procurement.ts",
-      "line": 248,
+      "line": 254,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22046,9 +24254,7 @@
       "writeTables": [
         "purchase_orders"
       ],
-      "writeScopeColumns": [
-        "tenant_id"
-      ],
+      "writeScopeColumns": [],
       "projectScopeStrategy": "DIRECT_COLUMN",
       "projectParent": {
         "strategy": "DIRECT_COLUMN",
@@ -22056,16 +24262,16 @@
         "nullable": null
       },
       "sqlScopesByProject": false,
-      "sqlScopesByTenant": true,
+      "sqlScopesByTenant": false,
       "bodyProjectRefs": [],
-      "tableResolution": "HANDLER_SQL",
+      "tableResolution": "SERVICE",
       "status": "PROTECTED_PHASE3"
     },
     {
       "method": "POST",
       "path": "/api/v1/purchase-orders/:id/approve",
       "file": "api/routes/procurement.ts",
-      "line": 270,
+      "line": 257,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22100,6 +24306,235 @@
       "bodyProjectRefs": [],
       "tableResolution": "HANDLER_SQL",
       "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/cancel",
+      "file": "api/routes/procurement.ts",
+      "line": 280,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "purchase_orders",
+      "writeTables": [
+        "purchase_orders"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/issue",
+      "file": "api/routes/procurement.ts",
+      "line": 277,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "purchase_orders",
+      "writeTables": [
+        "purchase_orders"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/:id/milestones",
+      "file": "api/routes/procurement.ts",
+      "line": 283,
+      "operationType": "READ_DIRECT_ID",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "po_milestones",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "purchase_order_id",
+            "table": "purchase_orders",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/milestones",
+      "file": "api/routes/procurement.ts",
+      "line": 286,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "po_milestones",
+      "writeTables": [
+        "po_milestones",
+        "purchase_orders"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "FK_PATH",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "purchase_order_id",
+            "table": "purchase_orders",
+            "column": "project_id"
+          }
+        ]
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/purchase-orders/:id/milestones/:kind",
+      "file": "api/routes/procurement.ts",
+      "line": 289,
+      "operationType": "MUTATION_UPDATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/waive-factory-test",
+      "file": "api/routes/procurement.ts",
+      "line": 292,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "UNRESOLVED_DATA_ACCESS",
+      "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": null,
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_TABLE_RESOLVED",
+      "projectParent": null,
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "UNRESOLVED",
+      "status": "OUT_OF_PHASE3C_UNRESOLVED_DATA_ACCESS"
     },
     {
       "method": "GET",
@@ -22324,7 +24759,7 @@
       "method": "GET",
       "path": "/api/v1/rfis",
       "file": "api/routes/procurement.ts",
-      "line": 297,
+      "line": 302,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_TENANT_COLLECTION",
       "dispositionReason": "tenant-level collection whose returned rows reach a project (Phase 3F §4)",
@@ -22360,7 +24795,7 @@
       "method": "POST",
       "path": "/api/v1/rfis",
       "file": "api/routes/procurement.ts",
-      "line": 341,
+      "line": 346,
       "operationType": "MUTATION_CREATE",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -22434,7 +24869,7 @@
       "method": "POST",
       "path": "/api/v1/rfis/:id/respond",
       "file": "api/routes/procurement.ts",
-      "line": 369,
+      "line": 374,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22832,7 +25267,7 @@
       "method": "GET",
       "path": "/api/v1/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 204,
+      "line": 252,
       "operationType": "READ_COLLECTION",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -22862,7 +25297,7 @@
       "method": "POST",
       "path": "/api/v1/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 208,
+      "line": 256,
       "operationType": "MUTATION_CREATE",
       "disposition": "UNRESOLVED_DATA_ACCESS",
       "dispositionReason": "no SQL table resolved from handler or one-level service delegation — project relationship undetermined, manual review required",
@@ -22892,7 +25327,7 @@
       "method": "PATCH",
       "path": "/api/v1/safety/incidents/:id",
       "file": "api/routes/safety.ts",
-      "line": 88,
+      "line": 95,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22932,7 +25367,7 @@
       "method": "PATCH",
       "path": "/api/v1/safety/incidents/:id/recordable",
       "file": "api/routes/safety.ts",
-      "line": 128,
+      "line": 176,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -22969,10 +25404,128 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/safety/jhas/:id/approve",
+      "file": "api/routes/safety.ts",
+      "line": 131,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "jhas",
+      "writeTables": [
+        "jhas"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/jhas/:id/steps",
+      "file": "api/routes/safety.ts",
+      "line": 125,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "jhas",
+      "writeTables": [
+        "jhas"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/safety/jhas/:id/steps/:stepId",
+      "file": "api/routes/safety.ts",
+      "line": 128,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "jhas",
+      "writeTables": [
+        "audit_log"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "PATCH",
       "path": "/api/v1/safety/observations/:id",
       "file": "api/routes/safety.ts",
-      "line": 59,
+      "line": 66,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -23009,10 +25562,166 @@
       "status": "PROTECTED_PHASE3"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/close",
+      "file": "api/routes/safety.ts",
+      "line": 146,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/issue",
+      "file": "api/routes/safety.ts",
+      "line": 140,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/reject",
+      "file": "api/routes/safety.ts",
+      "line": 143,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/safety/toolbox-talks/:id",
+      "file": "api/routes/safety.ts",
+      "line": 155,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "safety.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "toolbox_talks",
+      "writeTables": [
+        "toolbox_talks"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/safety/trir",
       "file": "api/routes/safety.ts",
-      "line": 238,
+      "line": 286,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_TENANT_COLLECTION",
       "dispositionReason": "tenant-level collection whose returned rows reach a project (Phase 3F §4)",
@@ -23048,7 +25757,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/approve",
       "file": "api/routes/subcontracts.ts",
-      "line": 226,
+      "line": 260,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -23093,7 +25802,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/reject",
       "file": "api/routes/subcontracts.ts",
-      "line": 236,
+      "line": 270,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -23138,7 +25847,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/submit",
       "file": "api/routes/subcontracts.ts",
-      "line": 217,
+      "line": 251,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24110,6 +26819,46 @@
       "status": "OUT_OF_PHASE3C_SERVICE_BOUNDARY"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/securities/:id/release",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 30,
+      "operationType": "MUTATION_CONSEQUENTIAL",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "cost.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "project_securities",
+      "writeTables": [
+        "project_securities"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/sensors/:id",
       "file": "api/routes/iot.ts",
@@ -24480,7 +27229,7 @@
       "method": "GET",
       "path": "/api/v1/subcontracts/:id",
       "file": "api/routes/subcontracts.ts",
-      "line": 175,
+      "line": 208,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24516,7 +27265,7 @@
       "method": "GET",
       "path": "/api/v1/subcontracts/:id/invoices",
       "file": "api/routes/subcontracts.ts",
-      "line": 209,
+      "line": 243,
       "operationType": "READ_DIRECT_ID",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24557,7 +27306,7 @@
       "method": "POST",
       "path": "/api/v1/subcontracts/:id/invoices",
       "file": "api/routes/subcontracts.ts",
-      "line": 197,
+      "line": 231,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24600,7 +27349,7 @@
       "method": "PATCH",
       "path": "/api/v1/subcontracts/:id/status",
       "file": "api/routes/subcontracts.ts",
-      "line": 184,
+      "line": 217,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24640,7 +27389,7 @@
       "method": "GET",
       "path": "/api/v1/submittals",
       "file": "api/routes/procurement.ts",
-      "line": 390,
+      "line": 395,
       "operationType": "READ_COLLECTION",
       "disposition": "PROJECT_CHILD_TENANT_COLLECTION",
       "dispositionReason": "tenant-level collection whose returned rows reach a project (Phase 3F §4)",
@@ -24676,7 +27425,7 @@
       "method": "POST",
       "path": "/api/v1/submittals",
       "file": "api/routes/procurement.ts",
-      "line": 427,
+      "line": 432,
       "operationType": "MUTATION_CREATE",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -24713,7 +27462,7 @@
       "method": "PATCH",
       "path": "/api/v1/submittals/:id",
       "file": "api/routes/procurement.ts",
-      "line": 455,
+      "line": 460,
       "operationType": "MUTATION_UPDATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -24789,7 +27538,7 @@
       "method": "POST",
       "path": "/api/v1/submittals/:id/review",
       "file": "api/routes/procurement.ts",
-      "line": 489,
+      "line": 494,
       "operationType": "MUTATION_CREATE",
       "disposition": "PROJECT_CHILD_RECORD_ID",
       "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
@@ -27165,7 +29914,7 @@
       "method": "GET",
       "path": "/api/v1/vendors",
       "file": "api/routes/procurement.ts",
-      "line": 43,
+      "line": 51,
       "operationType": "READ_COLLECTION",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -27197,7 +29946,7 @@
       "method": "POST",
       "path": "/api/v1/vendors",
       "file": "api/routes/procurement.ts",
-      "line": 95,
+      "line": 103,
       "operationType": "MUTATION_CREATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -27231,7 +29980,7 @@
       "method": "GET",
       "path": "/api/v1/vendors/:id",
       "file": "api/routes/procurement.ts",
-      "line": 77,
+      "line": 85,
       "operationType": "READ_DIRECT_ID",
       "disposition": "NO_PROJECT_PARENT",
       "dispositionReason": "tables resolved, and none of them reaches a project",
@@ -27263,7 +30012,7 @@
       "method": "PATCH",
       "path": "/api/v1/vendors/:id",
       "file": "api/routes/procurement.ts",
-      "line": 109,
+      "line": 114,
       "operationType": "MUTATION_UPDATE",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -27299,7 +30048,7 @@
       "method": "POST",
       "path": "/api/v1/vendors/:id/approve",
       "file": "api/routes/procurement.ts",
-      "line": 140,
+      "line": 145,
       "operationType": "MUTATION_CONSEQUENTIAL",
       "disposition": "TENANT_GLOBAL",
       "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
@@ -27330,6 +30079,147 @@
       "bodyProjectRefs": [],
       "tableResolution": "HANDLER_SQL",
       "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/vendors/:id/prequalifications",
+      "file": "api/routes/procurement.ts",
+      "line": 163,
+      "operationType": "READ_DIRECT_ID",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.view"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "vendor_prequalifications",
+      "writeTables": [],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/vendors/:id/prequalifications",
+      "file": "api/routes/procurement.ts",
+      "line": 166,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "vendor_prequalifications",
+      "writeTables": [
+        "vendor_prequalifications"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/vendors/prequalifications/:id/decide",
+      "file": "api/routes/procurement.ts",
+      "line": 169,
+      "operationType": "MUTATION_CREATE",
+      "disposition": "TENANT_GLOBAL",
+      "dispositionReason": "every table this route touches has no project parent — tenant-level configuration or registry",
+      "projectBound": false,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "procurement.approve"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [],
+      "enforcesRecordScope": false,
+      "primaryTable": "vendor_prequalifications",
+      "writeTables": [
+        "vendor_prequalifications",
+        "vendors"
+      ],
+      "writeScopeColumns": [],
+      "projectScopeStrategy": "NO_PROJECT_PARENT",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": false,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "OUT_OF_PHASE3C_TENANT_GLOBAL"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/warranties/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 54,
+      "operationType": "MUTATION_DELETE",
+      "disposition": "PROJECT_CHILD_RECORD_ID",
+      "dispositionReason": "child record addressed by its own id; the record's own table reaches a project",
+      "projectBound": true,
+      "functionalAuthority": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "capabilities": [
+        "commissioning.write"
+      ],
+      "hasCapability": true,
+      "recordScopeCalls": [
+        "requireRecordScope"
+      ],
+      "enforcesRecordScope": true,
+      "primaryTable": "warranties",
+      "writeTables": [
+        "warranties"
+      ],
+      "writeScopeColumns": [
+        "tenant_id"
+      ],
+      "projectScopeStrategy": "DIRECT_COLUMN",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "sqlScopesByProject": false,
+      "sqlScopesByTenant": true,
+      "bodyProjectRefs": [],
+      "tableResolution": "SERVICE",
+      "status": "PROTECTED_PHASE3"
     },
     {
       "method": "GET",

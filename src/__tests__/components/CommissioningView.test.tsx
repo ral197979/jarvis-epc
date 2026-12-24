@@ -77,9 +77,9 @@ describe('CommissioningView — tab navigation', () => {
     expect(screen.getByRole('tab', { name: /Lessons/i })).toBeInTheDocument()
   })
 
-  it('Completion tab is selected by default', () => {
+  it('opens on the Workflow tab, the one backed by the API, even when the store has none of its collections', () => {
     render(<CommissioningView {...defaultProps()} />)
-    expect(screen.getByRole('tab', { name: /Completion/i }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /Workflow/i }).getAttribute('aria-selected')).toBe('true')
   })
 
   it('clicking Punch List tab shows punch content', () => {
@@ -104,13 +104,17 @@ describe('CommissioningView — tab navigation', () => {
 
 // ─── Completion tab ───────────────────────────────────────────────────────────
 describe('CommissioningView — completion tab', () => {
+  function renderCompletion(overrides: Partial<CommissioningViewProps> = {}) {
+    render(<CommissioningView {...defaultProps(overrides)} />)
+    fireEvent.click(screen.getByRole('tab', { name: /Completion/i }))
+  }
   it('shows system name', () => {
-    render(<CommissioningView {...defaultProps()} />)
+    renderCompletion()
     expect(screen.getByText('Process Unit A')).toBeDefined()
   })
 
   it('shows category names', () => {
-    render(<CommissioningView {...defaultProps()} />)
+    renderCompletion()
     expect(screen.getByText('Mechanical')).toBeDefined()
     expect(screen.getByText('Electrical')).toBeDefined()
     expect(screen.getByText('Instrumentation')).toBeDefined()
@@ -118,19 +122,19 @@ describe('CommissioningView — completion tab', () => {
   })
 
   it('shows done/total for each category', () => {
-    render(<CommissioningView {...defaultProps()} />)
+    renderCompletion()
     expect(screen.getByText('12/12')).toBeDefined()
     expect(screen.getByText('6/8')).toBeDefined()
   })
 
   it('shows overall completion percentage', () => {
-    render(<CommissioningView {...defaultProps()} />)
+    renderCompletion()
     // total 35, done 30 → 85%
     expect(screen.getByText(/86%/i)).toBeDefined()
   })
 
   it('empty state when no closeouts', () => {
-    render(<CommissioningView {...defaultProps({ closeouts: [] })} />)
+    renderCompletion({ closeouts: [] })
     expect(screen.getByText(/No closeout records/i)).toBeDefined()
   })
 })
