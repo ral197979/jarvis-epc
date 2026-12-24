@@ -19,10 +19,13 @@ interface BudgetItem {
   committed_amount: number; actual_amount: number; forecast_amount: number; notes?: string
 }
 interface ChangeOrder {
-  id: string; co_number: string; co_type: string; title: string; description?: string
-  reason_code?: string; amount: number; schedule_days: number; status: string; created_at: string
+  id: string; coNumber: number; type: string; title: string; reason: string | null
+  costImpact: number; scheduleImpactDays: number; status: string
 }
 interface Rollup { original_total: number; revised_total: number; committed_total: number; actual_total: number; forecast_total: number; item_count: number }
+
+const CO_TYPES: Record<string, string> = { scope: 'Scope', time: 'Time', cost: 'Cost', scope_time_cost: 'Scope + Time + Cost' }
+const NEW_CO = { type: 'scope', title: '', description: '', reason: 'Owner request', costImpact: 0, scheduleImpactDays: 0 }
 
 export interface BudgetViewProps { policy?: Partial<PolicyConfig> }
 
@@ -37,9 +40,11 @@ export function BudgetView({ policy }: BudgetViewProps) {
   const [cos, setCos] = useState<ChangeOrder[]>([])
   const [tab, setTab] = useState<'items'|'change_orders'>('items')
   const [newItem, setNewItem] = useState({ cost_code: '', description: '', category: 'labor', unit: 'LS', qty: 1, unit_cost: 0 })
-  const [newCO, setNewCO] = useState({ co_type: 'PCO', title: '', description: '', reason_code: 'owner_request', amount: 0, schedule_days: 0 })
+  const [newCO, setNewCO] = useState(NEW_CO)
   const [creatingItem, setCreatingItem] = useState(false)
   const [creatingCO, setCreatingCO] = useState(false)
+  const [savingCO, setSavingCO] = useState(false)
+  const [coError, setCoError] = useState('')
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (projects?.length && !projectId) setProjectId(projects[0].id) }, [projects])
@@ -56,7 +61,7 @@ export function BudgetView({ policy }: BudgetViewProps) {
       const nb = await fetch(`/api/v1/projects/${projectId}/budget`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.json())
       bud = nb.budget
     }
-    setBudget(bud); setRollup(r.rollup); setCos(c.change_orders ?? [])
+    setBudget(bud); setRollup(r.rollup); setCos(c.items ?? [])
     if (bud) {
       const it = await fetch(`/api/v1/budgets/${bud.id}/items`).then(r => r.json())
       setItems(it.items ?? [])
@@ -73,17 +78,26 @@ export function BudgetView({ policy }: BudgetViewProps) {
     if (res.ok) { setCreatingItem(false); setNewItem({ cost_code: '', description: '', category: 'labor', unit: 'LS', qty: 1, unit_cost: 0 }); reload() }
   }
 
-  const addCO = async () => {
-    const res = await fetch(`/api/v1/projects/${projectId}/change-orders`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newCO),
-    })
-    if (res.ok) { setCreatingCO(false); setNewCO({ co_type: 'PCO', title: '', description: '', reason_code: 'owner_request', amount: 0, schedule_days: 0 }); reload() }
+  const postCO = async (url: string, body: object) => {
+    setSavingCO(true); setCoError('')
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (res.ok) { reload(); return true }
+      const err = await res.json().catch(() => ({}))
+      setCoError(err.message ?? err.error ?? `The change order was not saved (error ${res.status})`)
+    } catch {
+      setCoError('The change order was not saved: the server could not be reached')
+    } finally {
+      setSavingCO(false)
+    }
+    return false
   }
 
-  const updateCO = async (id: string, status: string) => {
-    await fetch(`/api/v1/change-orders/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
-    reload()
+  const addCO = async () => {
+    if (await postCO(`/api/v1/projects/${projectId}/change-orders`, newCO)) { setCreatingCO(false); setNewCO(NEW_CO) }
   }
+
+  const updateCO = (id: string, action: 'submit' | 'approve' | 'reject') => postCO(`/api/v1/change-orders/${id}/${action}`, {})
 
   const canWrite = policy?.writesEnabled !== false
   const cur = budget?.currency ?? 'USD'
@@ -178,22 +192,23 @@ export function BudgetView({ policy }: BudgetViewProps) {
 
       {tab === 'change_orders' && (
         <>
+          {coError && <div role="alert" style={{ color: '#e74c3c', fontSize: 13, marginBottom: 10 }}>{coError}</div>}
           {creatingCO && (
             <div style={{ border: '1px solid var(--jarvis-bd)', padding: 10, marginBottom: 10, background: 'var(--jarvis-bg2)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                <select value={newCO.co_type} onChange={e => setNewCO({ ...newCO, co_type: e.target.value })}>
-                  {['PCO','OCO','subcontract_co'].map(t => <option key={t}>{t}</option>)}
+                <select value={newCO.type} onChange={e => setNewCO({ ...newCO, type: e.target.value })}>
+                  {Object.entries(CO_TYPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                 </select>
                 <input placeholder="Title" value={newCO.title} onChange={e => setNewCO({ ...newCO, title: e.target.value })} style={{ gridColumn: 'span 3' }} />
-                <select value={newCO.reason_code} onChange={e => setNewCO({ ...newCO, reason_code: e.target.value })}>
-                  {['owner_request','design_error','ff_conditions','scope_add','schedule'].map(r => <option key={r}>{r}</option>)}
+                <select value={newCO.reason} onChange={e => setNewCO({ ...newCO, reason: e.target.value })}>
+                  {['Owner request','Design error','Field conditions','Added scope','Schedule'].map(r => <option key={r}>{r}</option>)}
                 </select>
-                <input type="number" placeholder="Amount" value={newCO.amount} onChange={e => setNewCO({ ...newCO, amount: +e.target.value })} />
-                <input type="number" placeholder="Schedule days" value={newCO.schedule_days} onChange={e => setNewCO({ ...newCO, schedule_days: +e.target.value })} />
+                <input type="number" placeholder="Amount" value={newCO.costImpact} onChange={e => setNewCO({ ...newCO, costImpact: +e.target.value })} />
+                <input type="number" placeholder="Schedule days" value={newCO.scheduleImpactDays} onChange={e => setNewCO({ ...newCO, scheduleImpactDays: +e.target.value })} />
               </div>
               <textarea placeholder="Description" value={newCO.description} onChange={e => setNewCO({ ...newCO, description: e.target.value })} style={{ width: '100%', marginTop: 8, minHeight: 50 }} />
               <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-                <button onClick={addCO} style={{ background: 'var(--jarvis-ac)', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4 }}>Save</button>
+                <button onClick={addCO} disabled={savingCO} style={{ background: 'var(--jarvis-ac)', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 4 }}>Save</button>
                 <button onClick={() => setCreatingCO(false)}>Cancel</button>
               </div>
             </div>
@@ -206,20 +221,19 @@ export function BudgetView({ policy }: BudgetViewProps) {
             <tbody>
               {cos.map(c => (
                 <tr key={c.id} style={{ borderBottom: '1px solid var(--jarvis-bd)' }}>
-                  <td style={{ padding: 6, fontWeight: 600 }}>{c.co_number}</td>
-                  <td>{c.co_type}</td>
+                  <td style={{ padding: 6, fontWeight: 600 }}>CO-{String(c.coNumber).padStart(3, '0')}</td>
+                  <td>{CO_TYPES[c.type] ?? c.type}</td>
                   <td>{c.title}</td>
-                  <td>{c.reason_code}</td>
-                  <td style={{ textAlign: 'right' }}>{fmt(c.amount, cur)}</td>
-                  <td>{c.schedule_days}</td>
+                  <td>{c.reason}</td>
+                  <td style={{ textAlign: 'right' }}>{fmt(c.costImpact, cur)}</td>
+                  <td>{c.scheduleImpactDays}</td>
                   <td><span style={{ padding: '2px 8px', background: c.status === 'approved' ? '#27ae60' : c.status === 'rejected' ? '#e74c3c' : '#3498db', color: '#fff', borderRadius: 10, fontSize: 11 }}>{c.status}</span></td>
                   <td>
-                    {canWrite && c.status === 'draft' && <button onClick={() => updateCO(c.id, 'submitted')}>Submit</button>}
+                    {canWrite && c.status === 'draft' && <button disabled={savingCO} onClick={() => updateCO(c.id, 'submit')}>Submit</button>}
                     {canWrite && c.status === 'submitted' && <>
-                      <button onClick={() => updateCO(c.id, 'approved')}>✓</button>
-                      <button onClick={() => updateCO(c.id, 'rejected')}>✗</button>
+                      <button disabled={savingCO} onClick={() => updateCO(c.id, 'approve')}>✓</button>
+                      <button disabled={savingCO} onClick={() => updateCO(c.id, 'reject')}>✗</button>
                     </>}
-                    {canWrite && c.status === 'approved' && <button onClick={() => updateCO(c.id, 'executed')}>Execute</button>}
                   </td>
                 </tr>
               ))}

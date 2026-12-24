@@ -6,7 +6,7 @@
  *
  * Workflow: draft → submitted → approved | rejected → (void)
  */
-import { tenantQuery } from '../../db/pool'
+import { tenantQuery, tenantTransaction } from '../../db/pool'
 import { slog } from '../../../src/modules/observability/index'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -66,6 +66,17 @@ export interface ListChangeOrdersFilter {
   offset?:     number
 }
 
+// ─── Numbering ────────────────────────────────────────────────────────────────
+
+/**
+ * `co_number` is VARCHAR (migration 007): 058's INTEGER version never applied,
+ * and rows saved by the old budget page hold labels such as 'PCO-012'. The
+ * number is the digits at the end, here and in the INSERT below.
+ */
+export function coNumberOf(stored: unknown): number {
+  return Number(/[0-9]{1,9}$/.exec(String(stored))?.[0] ?? 0)
+}
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createChangeOrder(
@@ -73,28 +84,32 @@ export async function createChangeOrder(
   input: CreateChangeOrderInput,
 ): Promise<ChangeOrder> {
   // Auto-assign next co_number per project (serialized by advisory lock)
-  const res = await tenantQuery(tenantId,
-    `INSERT INTO change_orders
-       (tenant_id, project_id, co_number, title, description, type,
-        cost_impact, schedule_impact_days, reason, rfi_id, created_by)
-     VALUES (
-       $1, $2,
-       COALESCE((SELECT MAX(co_number) FROM change_orders WHERE tenant_id=$1 AND project_id=$2), 0) + 1,
-       $3, $4, $5, $6, $7, $8, $9, $10
-     )
-     RETURNING *`,
-    [
-      tenantId, input.projectId, input.title,
-      input.description ?? null,
-      input.type ?? 'scope',
-      input.costImpact ?? 0,
-      input.scheduleImpactDays ?? 0,
-      input.reason ?? null,
-      input.rfiId ?? null,
-      input.createdBy ?? null,
-    ],
-  )
-  return _map(res.rows[0])
+  return tenantTransaction(tenantId, async client => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`change_orders:${input.projectId}`])
+    const res = await client.query(
+      `INSERT INTO change_orders
+         (tenant_id, project_id, co_number, title, description, type,
+          cost_impact, schedule_impact_days, reason, rfi_id, created_by)
+       VALUES (
+         $1, $2,
+         COALESCE((SELECT MAX(substring(co_number::text FROM '[0-9]{1,9}$')::int)
+                   FROM change_orders WHERE tenant_id=$1 AND project_id=$2), 0) + 1,
+         $3, $4, $5, $6, $7, $8, $9, $10
+       )
+       RETURNING *`,
+      [
+        tenantId, input.projectId, input.title,
+        input.description ?? null,
+        input.type ?? 'scope',
+        input.costImpact ?? 0,
+        input.scheduleImpactDays ?? 0,
+        input.reason ?? null,
+        input.rfiId ?? null,
+        input.createdBy ?? null,
+      ],
+    )
+    return _map(res.rows[0])
+  })
 }
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
@@ -394,7 +409,7 @@ function _map(r: Record<string, unknown>): ChangeOrder {
     id:                   r['id'] as string,
     tenantId:             r['tenant_id'] as string,
     projectId:            r['project_id'] as string,
-    coNumber:             Number(r['co_number']),
+    coNumber:             coNumberOf(r['co_number']),
     title:                r['title'] as string,
     description:          (r['description'] as string) ?? null,
     type:                 r['type'] as CoType,
