@@ -166,7 +166,7 @@ jobs:
       # exit code is not the signal — the counts are.
       - name: Prove the suite actually ran, rather than skipping
         if: always()
-        run: node scripts/ci/assert-integration-ran.mjs integration-report.json 27
+        run: node scripts/ci/assert-integration-ran.mjs integration-report.json 28
 
   fly-staging-config-guard:
     name: Fly staging config anti-regression guard

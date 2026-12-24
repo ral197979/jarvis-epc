@@ -20,6 +20,7 @@ const OWNER   = 'c1000000-0000-4000-8000-00000000c001'
 const NEW_PRJ = 'c2000000-0000-4000-8000-00000000c001'
 const OLD_PRJ = 'c3000000-0000-4000-8000-00000000c001'
 const BUSY_PRJ = 'c4000000-0000-4000-8000-00000000c001'
+const ALERT_PRJ = 'c6000000-0000-4000-8000-00000000c001'
 const TASK    = 'c5000000-0000-4000-8000-00000000c001'
 
 // Identity is the one stubbed layer.
@@ -49,11 +50,13 @@ describeIt('change orders, against a real database', () => {
 
     const { changeOrdersRouter } = await import('../routes/changeOrders')
     const { costControlRouter } = await import('../routes/costControl')
+    const { notificationsRouter } = await import('../routes/notifications')
 
     app = express()
     app.use(express.json())
     app.use('/api/v1', changeOrdersRouter)
     app.use('/api/v1', costControlRouter)
+    app.use('/api/v1', notificationsRouter)
 
     await query(`INSERT INTO tenants (id, name, slug, status) VALUES ($1,'IT Change Orders','it-change-orders','active')
                  ON CONFLICT (id) DO UPDATE SET status = 'active'`, [TENANT])
@@ -61,8 +64,8 @@ describeIt('change orders, against a real database', () => {
                  VALUES ($1,$2,'it-owner-co@example.test','IT Owner CO','x','owner',true)
                  ON CONFLICT (id) DO UPDATE SET role = 'owner', is_active = true`, [OWNER, TENANT])
     await query(`INSERT INTO projects (id, tenant_id, code, name) VALUES
-                   ($1,$4,'IT-CO-01','IT New Project'), ($2,$4,'IT-CO-02','IT Old Project'), ($3,$4,'IT-CO-03','IT Busy Project')
-                 ON CONFLICT (id) DO NOTHING`, [NEW_PRJ, OLD_PRJ, BUSY_PRJ, TENANT])
+                   ($1,$4,'IT-CO-01','IT New Project'), ($2,$4,'IT-CO-02','IT Old Project'), ($3,$4,'IT-CO-03','IT Busy Project'), ($5,$4,'IT-CO-04','IT Alert Project')
+                 ON CONFLICT (id) DO NOTHING`, [NEW_PRJ, OLD_PRJ, BUSY_PRJ, TENANT, ALERT_PRJ])
     await cleanUp()
     await query(`INSERT INTO schedule_tasks (id, tenant_id, project_id, name) VALUES ($1,$2,$3,'Set switchgear')`, [TASK, TENANT, NEW_PRJ])
   })
@@ -73,7 +76,7 @@ describeIt('change orders, against a real database', () => {
   })
 
   async function cleanUp(): Promise<void> {
-    for (const table of ['change_orders', 'evm_actuals', 'schedule_tasks']) {
+    for (const table of ['change_orders', 'evm_actuals', 'evm_baselines', 'schedule_tasks', 'notifications']) {
       await query(`DELETE FROM ${table} WHERE tenant_id = $1`, [TENANT])
     }
   }
@@ -158,5 +161,33 @@ describeIt('change orders, against a real database', () => {
   it('shows the latest ones on the cost dashboard once there are more than nine', async () => {
     for (let i = 13; i <= 22; i++) await create(BUSY_PRJ, { title: `Change ${i}` })
     expect((await costs(BUSY_PRJ)).recentCOs.map((c: { coNumber: number }) => c.coNumber)).toEqual([22, 21, 20, 19, 18, 17, 16, 15, 14, 13])
+  })
+
+  it('raises a budget alert on real spending, however many change orders there are', async () => {
+    // Two active baselines happen: creating one does not retire the last.
+    await query(`INSERT INTO evm_baselines (tenant_id, project_id, name, bac, start_date, finish_date, created_at) VALUES
+                   ($1,$2,'Original',1000000,'2026-10-01','2027-10-01','2026-10-01'),
+                   ($1,$2,'Rebaseline',1000000,'2026-10-01','2027-10-01','2026-11-01')`, [TENANT, ALERT_PRJ])
+    const spend = (amount: number) =>
+      query(`INSERT INTO evm_actuals (tenant_id, project_id, period_date, amount) VALUES ($1,$2,'2026-12-01',$3)`, [TENANT, ALERT_PRJ, amount])
+    const budgetAlerts = async () => {
+      expect((await request(app).post('/api/v1/notifications/scan')).status).toBe(200)
+      const { rows } = await query(`SELECT priority, title, body FROM notifications WHERE tenant_id=$1 AND category='budget'`, [TENANT])
+      return rows
+    }
+
+    const { body } = await create(ALERT_PRJ, { title: 'Bigger slug catcher', costImpact: 50000 })
+    await act(body.changeOrder.id, 'submit')
+    await act(body.changeOrder.id, 'approve')
+    for (let i = 0; i < 11; i++) await create(ALERT_PRJ, { title: `Draft ${i}` })
+
+    await spend(40000); await spend(60000)
+    expect(await budgetAlerts(), '10% spent is not an alert').toEqual([])
+
+    await spend(900000)
+    expect(await budgetAlerts()).toEqual([{
+      priority: 'high', title: 'Budget at 95%: IT Alert Project',
+      body: 'ACWP $1,000,000 is approaching revised budget $1,050,000.',
+    }])
   })
 })
