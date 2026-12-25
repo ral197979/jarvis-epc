@@ -1,0 +1,101 @@
+name: DR — logical backup (pg_dump)
+
+# DR gap G2b. Neon's 7-day history retention is the only recovery source for the
+# database; loss of the Neon project itself has no recovery path. This workflow
+# takes a custom-format pg_dump and stores it in a bucket that is NOT the
+# application's upload bucket, under a key pair that is NOT the application's.
+#
+# INERT UNTIL ACTIVATED. With the BACKUP_BUCKET secret unset the job prints a
+# notice and stops, so merging this changes nothing operationally. Activation is
+# an owner action — see §8.3 of docs/DISASTER_RECOVERY_RUNBOOK_FLY_NEON.md.
+#
+# Required repository secrets, once activated:
+#   BACKUP_BUCKET                 — the backup bucket's name
+#   BACKUP_AWS_ACCESS_KEY_ID      — a key pair scoped to that bucket ONLY
+#   BACKUP_AWS_SECRET_ACCESS_KEY
+#   BACKUP_S3_ENDPOINT            — Tigris endpoint
+#   DATABASE_URL                  — direct Neon connection string (already set)
+#
+# NOTE ON SCHEDULES: GitHub disables scheduled workflows in a repository with no
+# commit activity for 60 days, and does not announce it. A backup that silently
+# stopped is worse than none — §8.4 lists the check that catches it.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # 07:17 UTC daily. The dump's RPO is therefore 24h, which does NOT meet the
+    # ≤1h target — Neon PITR covers that case. This covers total loss of Neon.
+    - cron: '17 7 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: pg_dump → backup bucket
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: dr-logical-backup
+      cancel-in-progress: false
+
+    steps:
+      # Gate on ANY destination variable, not just the bucket. Keying on
+      # BACKUP_BUCKET alone fails open: set the key pair but mistype the bucket
+      # — one slip in §8.3 step 4, or during a rotation — and every step below
+      # is skipped, the runner's own anti-inert guard never executes, and the
+      # job reports success. A backup that is silently not running, and green,
+      # is the exact failure this workflow exists to avoid. Anything set at all
+      # means the runner decides, and the runner exits 1 on partial config.
+      - name: Is a destination configured?
+        id: gate
+        env:
+          BACKUP_BUCKET:                ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_AWS_ACCESS_KEY_ID:     ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+          BACKUP_AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+          BACKUP_S3_ENDPOINT:           ${{ secrets.BACKUP_S3_ENDPOINT }}
+        run: |
+          # Names only in the command text; the test prints nothing.
+          if [ -n "${BACKUP_BUCKET}${BACKUP_AWS_ACCESS_KEY_ID}${BACKUP_AWS_SECRET_ACCESS_KEY}${BACKUP_S3_ENDPOINT}" ]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::No BACKUP_* secret is set — logical backup is inert. DR gap G2b stays open until the owner provisions a bucket: see section 8.3 of docs/DISASTER_RECOVERY_RUNBOOK_FLY_NEON.md.'
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.configured == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.configured == 'true'
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+        if: steps.gate.outputs.configured == 'true'
+
+      # The runner ships PostgreSQL 16 and Neon runs 18. pg_dump refuses to dump
+      # a newer server, so without this every run would abort — the script
+      # checks the pair and says so rather than letting pg_dump fail obscurely.
+      - name: Install the PostgreSQL 18 client
+        if: steps.gate.outputs.configured == 'true'
+        run: |
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/pgdg.gpg
+          echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+          /usr/lib/postgresql/18/bin/pg_dump --version
+
+      - name: Dump, verify, upload
+        if: steps.gate.outputs.configured == 'true'
+        env:
+          PG_BIN_DIR: /usr/lib/postgresql/18/bin
+          DATABASE_URL:                 ${{ secrets.DATABASE_URL }}
+          BACKUP_BUCKET:                ${{ secrets.BACKUP_BUCKET }}
+          BACKUP_AWS_ACCESS_KEY_ID:     ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+          BACKUP_AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+          BACKUP_S3_ENDPOINT:           ${{ secrets.BACKUP_S3_ENDPOINT }}
+        run: npm run dr:backup

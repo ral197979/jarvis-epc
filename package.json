@@ -28,7 +28,8 @@
     "knowledge:ingest": "tsx api/scripts/ingest-directory.ts",
     "cx:export": "tsx api/scripts/cxExportRun.ts",
     "ops:health": "tsx scripts/ops-health-snapshot.ts",
-    "ops:governance": "tsx scripts/ops-governance-check.ts"
+    "ops:governance": "tsx scripts/ops-governance-check.ts",
+    "dr:backup": "tsx api/scripts/logicalBackupRun.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",

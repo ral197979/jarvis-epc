@@ -35,9 +35,11 @@ volumes, and GitHub repository secrets.
 | Logical size | ~47 MB |
 | **History retention (PITR window)** | **7 days** (`history_retention_seconds = 604800`) — raised from 6h on 2026-08-30, G2; re-verified 2026-12-19 |
 | Org plan | `launch` — supports up to **7 days** retention |
-| Logical backup (`pg_dump`) | **none — no backup tooling exists anywhere in the repo** |
+| Logical backup (`pg_dump`) | **tooling built 2026-12-24 (G2b), inert — no destination provisioned, so no automated dump has ever run** |
 
-Neon's history retention is therefore the **only** recovery source for the database.
+Until the owner provisions a backup bucket ([§8](#8-logical-backup-g2b--activation-and-restore-drill)),
+Neon's history retention remains the **only** recovery source for the database. One
+hand-taken dump exists from 2026-12-20, on the owner's laptop only — not a backup regime.
 
 ### 1.2 Application — Fly.io
 
@@ -224,7 +226,7 @@ Severity reflects impact on the owner's ≤1h RPO / ≤4h RTO targets.
 | **G14** | Low | **Open — mitigated, not explained** | Two `npm run db:migrate` attempts against production failed at `initPool` on 2026-12-20 and the cause is **still not known**. The explanation originally recorded (G12) was disproven, as was cold-start latency (4/4 connected in 3–6 s). **2026-12-24:** `initPool` now retries 3× with 1 s/3 s backoff, bounds the startup probe at 5 s, destroys a client that failed the probe rather than recycling it, writes the failure detail into the log *message* and reports it to Sentry. Worst case **measured at 19,097 ms** against a blackhole address, inside fly.toml's 60 s `grace_period`. | Low: the operation is retryable and nothing was half-applied. **The retry treats the symptom; the root cause is still unidentified, so this row stays open.** Independent review raised an unexcluded candidate: a half-open socket where TLS completes and the session then goes silent would have hung the old unbounded probe indefinitely — it fits "failed in `initPool`, succeeded minutes later" better than either disproven hypothesis, and is now bounded rather than diagnosed. |
 | **G9** | **High** | **MEASURED + REMEDY TESTED 2026-12-20 — fix known, not applied** | `denver-epc-uploads` is a *regular* Tigris bucket with **no object history at all**; deletion was proven irreversible. A snapshot-enabled bucket **was built and proven to recover a deleted object by `VersionId`**, and `PutBucketVersioning` on an existing bucket returns **`NotImplemented` 501** — so the current bucket cannot be upgraded in place. See [§7.5](#75-g9-measured-2026-12-20) and [§7.6](#76-g9-remedy-tested-2026-12-20). | **Zero exposure today: 0 objects, 0 document rows, 0 tenants.** The remedy is a bucket swap that is **free while the bucket is empty** and gets more expensive with every object. Not applied — production storage change needs separate authorization. |
 | **G2** | **High** | **CLOSED 2026-08-30** | ~~PITR window is 6h while the `launch` plan allows 7d.~~ Retention raised to **7 days**. | A recovery point now exists for 7 days rather than 6 hours. No logical backup still exists — see [G2b](#5-gap-register). |
-| **G2b** | Medium | Open | No logical backup (`pg_dump`) exists. Neon history is still the only recovery source. | Loss of the Neon project itself has no recovery path. |
+| **G2b** | Medium | **Open — tooling built 2026-12-24, inert** | Backup tooling now exists (`npm run dr:backup`, daily workflow, restore proof in CI) but **no destination bucket is provisioned, so no dump has ever been taken automatically**. | Loss of the Neon project itself still has no recovery path. Closing this is an owner action — [§8](#8-logical-backup-g2b--activation-and-restore-drill). |
 | **G3** | **High** | Open | `denver-epc-staging` has never been deployed — no image, no secrets. | No rehearsal target exists; no deploy path has ever been proven end-to-end. |
 | **G4** | **High** | **Partly closed** | Staging deploy workflow cannot run: GitHub secrets `FLY_API_TOKEN` and `STAGING_DATABASE_URL_APP` are absent. Its blocking `npm audit --audit-level=high` step **passes** since PR #31 (2026-12-19; was 14 high + 3 critical). | The documented automated recovery path is inoperable until the owner sets the two secrets; see [§5.2](#52-g4-remaining-work). RTO depends on manual operator action. |
 | **G5** | Medium | **CLOSED 2026-08-30** | ~~Neon `production` branch has `protected = false`.~~ Now `protected = true`. | Accidental branch deletion is prevented. |
@@ -417,7 +419,9 @@ fire during a recovery.
   `~/Backups/denver-prod-db/denver-prod-pre-migrations-083-090-2026-12-20.dump` (967 KB),
   integrity-verified with `pg_restore --list` — 2,357 TOC entries, 474 tables. This was the
   only available rollback path, because [G10](#5-gap-register) means PITR cannot be relied on
-  and [G2b](#5-gap-register) means no routine logical backup exists.
+  and [G2b](#5-gap-register) means no routine logical backup exists. (G10 was later
+  withdrawn — [§7.2](#72-g10-re-tested-and-withdrawn). This hand-taken dump is what the
+  G2b tooling automates; it is still the only dump that exists.)
 - **Applied** migrations 083–090 via the project's own runner (`npm run db:migrate`), which
   wraps each migration in its own transaction and aborts on the first failure
   (`api/db/migrate.ts:69-85`). All 8 applied in ~11 s.
@@ -719,3 +723,142 @@ shows no remnant. Production verified unchanged: `denver-epc-uploads` present,
 Staging Fly app destroyed (both machines); all five drill branches deleted; credential files
 shredded. Verified afterwards: production healthy on `"storage":"s3"`, `production` branch
 still `protected` and `default`, no drill resources remaining.
+
+---
+
+## 8. Logical backup (G2b) — activation and restore drill
+
+> **Status: built, inert, never run against production.** The code and the schedule exist; no
+> destination bucket is provisioned, so no dump has ever been taken automatically and **G2b is
+> not closed**. Everything in [§8.1](#81-what-exists) is proven against a throwaway
+> PostgreSQL 18; nothing in it is proven against production.
+
+### 8.1 What exists
+
+| Piece | Path | What it does |
+|---|---|---|
+| Config gate + archive verification | `api/scripts/logicalBackup.ts` | Decides inert vs misconfigured vs ready; checks archive size and TOC shape; refuses a `pg_dump` older than the server |
+| Runner | `api/scripts/logicalBackupRun.ts` | `pg_dump --format=custom` → verify → upload → read back. The archive is **complete** — privileges and ownership are filtered at restore time, not thrown away at dump time ([§8.2](#82-what-it-does-not-do)). Never writes to the database, never deletes an object |
+| Scheduled run | `.github/workflows/dr-logical-backup.yml` | 07:17 UTC daily + manual. **No-ops with a notice while `BACKUP_BUCKET` is unset** |
+| Restore proof | `.github/workflows/dr-backup-restore-proof.yml` | Dump → restore into an empty database → compare schema, GRANTs and a probe row, then **read it as the application role**. Runs only when the backup path changes |
+| Unit tests | `api/__tests__/logicalBackup.test.ts` | 21 tests on the gate, the floors, the version trap, and the rule that a failure message never carries `DATABASE_URL` |
+
+```bash
+npm run dr:backup -- --no-upload --out=/tmp/denver.dump
+```
+
+Dumps and verifies without touching any object store. Useful before a migration, and the exact
+command the CI proof runs.
+
+**Measured locally, 2026-12-24, against PostgreSQL 18.4 with all 90 migrations applied:**
+archive 1,109,995 bytes, 239 `TABLE DATA` entries; restored into an empty database with
+`pg_restore --no-owner --exit-on-error`, exit 0; source and restored copy matched on **239
+tables, 846 indexes, 232 RLS policies, 201 routines, 2 views and 964 GRANTs to `jarvis_app`**;
+a probe row inserted before the dump came back intact; and `jarvis_app` — the non-superuser,
+`NOBYPASSRLS` role the request path actually uses — could read it.
+
+That last pair is the point. An earlier version of this tooling dumped with `--no-privileges`,
+which produced an archive matching the source on **every structural count above** and restoring
+into a database that answered `permission denied for table tenants` to the application role:
+964 GRANTs on the source, **0** on the restored copy. Worse, `npm run db:migrate` cannot repair
+it — `schema_migrations` restores with all 90 rows, so the runner reports "Database is up to
+date" over a database the application cannot read. An operator recovering under pressure would
+have run exactly that and concluded the restore was sound. The archive is now complete, CI
+compares GRANTs, and CI reads the restored database as `jarvis_app`.
+
+### 8.2 What it does not do
+
+- **It does not meet the ≤1h RPO.** A daily dump is a 24-hour RPO. Neon PITR covers the ≤1h
+  case; this covers the case PITR cannot — total loss of the Neon project.
+- **It does not prove a production dump restores.** The proof above is against a throwaway
+  database. Only the drill in [§8.5](#85-restore-drill-owner-run-after-activation) settles that.
+- **It does not prune.** Nothing expires old dumps; that is a lifecycle rule on the bucket
+  ([§8.3](#83-activation--owner-actions) step 5).
+- **It does not create roles.** `pg_dump` never dumps roles. The archive carries the GRANTs to
+  `jarvis_app`, so the target cluster must already have that role or `pg_restore` aborts under
+  `--exit-on-error`. Create it first (see [§2](#2-recovery-procedure--database)). Restoring
+  into a cluster without it needs `pg_restore --no-privileges`, and **that database is not
+  app-usable until the GRANTs are re-applied by hand** — `npm run db:migrate` will not do it.
+- **It does not survive loss of the storage account.** The dumps live at the same provider and
+  under the same Fly/Tigris account as the application's uploads bucket. A separate bucket and
+  a separate key pair limit the blast radius of a compromised *application*; they do not limit
+  the blast radius of a lost *account*. Off-provider copies are not addressed here.
+- **It does not encrypt the dump itself.** The upload asks for `AES256` server-side encryption,
+  as every other upload path does, which protects the object at rest on the provider's disks.
+  It does **not** protect against anyone holding the backup key pair, and a dump contains every
+  tenant's data in full. Client-side encryption would need a key the owner escrows, which is
+  [G7](#5-gap-register) — unsolved. Treat the backup key pair as production-grade.
+
+### 8.3 Activation — owner actions
+
+Same division of labour as [G9](#5-gap-register): the owner creates the resource and holds the
+credential; Claude verifies and operates it afterwards.
+
+1. **Create a bucket that is not the uploads bucket.** In the Tigris dashboard, create
+   `denver-epc-backups` (any name; it goes in `BACKUP_BUCKET`). Keep it **private**, and do not
+   reuse `denver-epc-uploads` — a credential that can delete the backups must not be in the
+   blast radius of the application they protect.
+2. **Create a key pair scoped to that bucket only, with no delete permission.** Not the
+   application's `AWS_*` keys. `PutObject`, `ListBucket` and `HeadObject` are all this needs;
+   withholding `DeleteObject` is what stops a stolen key from erasing the backups, and a
+   full-access key on a separate bucket does not achieve that. Expiry is the lifecycle rule's
+   job (step 5), not the key's.
+3. **Store the key pair in the password manager at the moment of creation.** Neither Tigris nor
+   Fly will show the secret again — this is [G7](#5-gap-register), and the only chance to avoid
+   repeating it.
+4. **Set four GitHub Actions secrets** (Settings → Secrets and variables → Actions):
+   `BACKUP_BUCKET`, `BACKUP_AWS_ACCESS_KEY_ID`, `BACKUP_AWS_SECRET_ACCESS_KEY`,
+   `BACKUP_S3_ENDPOINT` (`https://fly.storage.tigris.dev`). `DATABASE_URL` is already set.
+   Paste the values into the GitHub UI. **Do not type a credential into a shell command** — on
+   this workspace a command's text is persisted as a permission entry and the scanner finds it
+   there later.
+5. **Add a lifecycle rule** on the bucket expiring `pg_dump/` after a chosen age (90 days
+   keeps ~90 objects). Without it the prefix grows without limit.
+
+Then tell Claude. Claude will: confirm the four secrets are present without reading their
+values, run the workflow manually once, confirm the object landed and reads back at the right
+size, and record the first measured dump size and duration here.
+
+### 8.4 The failure mode to watch for
+
+**GitHub disables scheduled workflows in a repository with no commit activity for 60 days, and
+sends no notice.** A backup regime that silently stopped is worse than none, because it is
+cited as if it were there. Once activated, the check is one line:
+
+```bash
+gh run list --workflow 'DR — logical backup (pg_dump)' --limit 5
+```
+
+If the newest run is more than two days old, the schedule is disabled or failing. Re-enable it
+from the Actions tab.
+
+### 8.5 Restore drill (owner-run, after activation)
+
+Not yet performed. A dump that has never been restored is not a backup.
+
+1. Download the newest object from `pg_dump/` in the Tigris dashboard.
+2. Get a **genuinely empty** PostgreSQL 18 database. A Neon branch is *not* one — a branch is a
+   full copy of its parent's data, so restoring into it aborts immediately
+   (`ERROR: type "action_event_type" already exists`, verified). Either create a new, empty
+   database on a branch's endpoint, or use a local PostgreSQL 18.
+3. The target must have **pgvector, pg_trgm, pgcrypto and uuid-ossp** available. The archive
+   opens with `CREATE EXTENSION`, and under `--exit-on-error` a stock PostgreSQL 18 without
+   pgvector aborts at once — the same divergence `ci.yml` documents for the source side.
+4. Create the `jarvis_app` role, or the GRANTs in the archive have no grantee ([§8.2](#82-what-it-does-not-do)).
+5. `pg_restore --dbname=<target> --no-owner --exit-on-error <file>`
+6. Compare against production: table, index, RLS-policy, routine **and GRANT** counts, and
+   spot-check row counts on `tenants` and the largest audit table.
+7. **Connect as `jarvis_app` and read a table.** Every count above can match on a database the
+   application cannot read — this is the step that catches it.
+8. Delete the target. Record the measured restore time here as the dump-path RTO.
+
+Step 2 against Neon starts a compute endpoint, which is metered — ask before running it.
+
+### 8.6 Cost
+
+Metered, and therefore owner-approved before activation, not after:
+
+- **Tigris storage** for the dumps. At today's ~47 MB logical size a compressed dump is ~1 MB;
+  90 days of daily dumps is well under 1 GB, but it grows with the database.
+- **GitHub Actions minutes.** The daily run costs ~1 minute while inert and ~2–3 minutes once
+  activated (~90 min/month). The restore proof runs only when the backup code changes.
