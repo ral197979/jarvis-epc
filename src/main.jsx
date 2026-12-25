@@ -13,7 +13,11 @@ import './styles/index.css'
 // In development: .env.local defaults to proxied; set to 'direct' only for local-only dev.
 import { setGatewayMode, setBackendBase } from './modules/store'
 import { installAutoFlush } from './modules/offlineQueue'
+import { installCsrf } from './modules/csrf'
 import { useAppStore } from './modules/store/appSlice'
+
+// Before anything can save: the API refuses a write that carries no CSRF token.
+installCsrf()
 
 // v4.31.0: PWA offline queue — install 'online' + SW listeners so that
 // pending mutations captured while offline auto-replay on reconnection.

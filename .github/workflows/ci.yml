@@ -156,8 +156,8 @@ jobs:
             exit 1
           fi
 
-      - name: Accounting boundary integration suite
-        run: npx vitest run api/__tests__/accountingBoundaryIntegration.test.ts --reporter=json --outputFile=integration-report.json
+      - name: Accounting boundary and change order integration suites
+        run: npx vitest run api/__tests__/accountingBoundaryIntegration.test.ts api/__tests__/changeOrdersIntegration.test.ts --reporter=json --outputFile=integration-report.json
         env:
           ACCOUNTING_IT_DATABASE_URL: postgres://postgres@localhost:5432/denver_ci
           ACCOUNTING_IT_DATABASE_URL_APP: postgres://jarvis_app@localhost:5432/denver_ci
@@ -166,7 +166,7 @@ jobs:
       # exit code is not the signal — the counts are.
       - name: Prove the suite actually ran, rather than skipping
         if: always()
-        run: node scripts/ci/assert-integration-ran.mjs integration-report.json 21
+        run: node scripts/ci/assert-integration-ran.mjs integration-report.json 28
 
   fly-staging-config-guard:
     name: Fly staging config anti-regression guard
