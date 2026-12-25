@@ -49,10 +49,11 @@ import {
   requireAuth, purgeExpiredTokens,
   type AuthenticatedRequest,
 } from './auth'
-import { initPool, poolHealthy, poolStats, query, tenantQuery } from './db/pool'
+import { initPool, poolHealthy, poolStats, query } from './db/pool'
 import { getReleaseIdentity } from './services/releaseIdentity'
 import { runMigrations } from './db/migrate'
-import { requireTenant, TenantRequest } from './middleware/tenant'
+import { requireTenant } from './middleware/tenant'
+import { auditLog } from './middleware/auditLog'
 import { registerUuidParamGuards, validateUuidQueryParams } from './middleware/validateUuidParams'
 import projectsRouter   from './routes/projects'
 import tenantsRouter    from './routes/tenants'
@@ -117,7 +118,7 @@ import knowledgeRouter        from './routes/knowledge'            // v4.31.0
 import askRouter              from './routes/ask'                  // v4.31.0
 import { startPackWorker, stopPackWorker } from './services/packWorker' // v4.30.0
 import { startScheduler,  stopScheduler  } from './services/scheduler'  // v4.31.0
-import { registerWebhookDispatchHandler, emitEvent } from './services/webhookDispatch' // v4.31.0
+import { registerWebhookDispatchHandler } from './services/webhookDispatch' // v4.31.0
 import { registerIntegrationSync } from './services/integrationSync' // v4.31.0
 import { registerKpiSnapshotHandler } from './services/kpiSnapshot'  // v4.31.0
 import { registerComplianceWatcher } from './services/complianceWatcher' // v4.31.0
@@ -310,70 +311,7 @@ app.use('/api/v1/auth/', authLimiter)
 // ─── Audit log middleware ─────────────────────────────────────────────────────
 // Logs write operations to the audit_log table automatically.
 
-const AUDIT_METHODS = new Set(['POST','PATCH','PUT','DELETE'])
-const AUDIT_SKIP    = new Set(['/api/v1/auth/refresh', '/api/v1/auth/logout'])
-
-app.use(async (req: Request, _res: Response, next: NextFunction) => {
-  if (!AUDIT_METHODS.has(req.method) || AUDIT_SKIP.has(req.path)) { next(); return }
-  // We use res.on('finish') to capture the outcome
-  const origJson = _res.json.bind(_res)
-  _res.json = function(body) {
-    // Fire-and-forget audit entry after response
-    if (_res.statusCode < 400) {
-      const authReq = req as AuthenticatedRequest & TenantRequest
-      const tenantId = authReq.tenantId
-      const userId   = authReq.auth?.sub
-      if (tenantId && userId) {
-        let action: string
-        if (req.path === '/api/v1/auth/login') action = 'login'
-        else if (req.method === 'DELETE') action = 'delete'
-        else if (req.method === 'POST')    action = 'create'
-        else                               action = 'update'
-        const parts   = req.path.split('/').filter(Boolean)
-        const resource = parts[2] ?? 'unknown'  // /api/v1/resource/...
-        const resourceId = parts[3] && /^[0-9a-f-]{36}$/.test(parts[3]) ? parts[3] : undefined
-
-        // v4.30.0: capture request body as new_data for create/update (redact sensitive keys)
-        const SENSITIVE = new Set(['password','token','refresh_token','secret','api_key','authorization','clientsecret','client_secret','clientid','client_id'])
-        const redact = (v: unknown): unknown => {
-          if (!v || typeof v !== 'object') return v
-          if (Array.isArray(v)) return v.map(redact)
-          const out: Record<string, unknown> = {}
-          for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
-            out[k] = SENSITIVE.has(k.toLowerCase()) ? '[redacted]' : redact(val)
-          }
-          return out
-        }
-        const newData = (action === 'create' || action === 'update') && req.body && Object.keys(req.body).length
-          ? JSON.stringify(redact(req.body))
-          : null
-
-        tenantQuery(tenantId, `
-          INSERT INTO audit_log (tenant_id,user_id,action,resource,resource_id,new_data,ip_address,user_agent,request_id)
-          VALUES (current_setting('app.current_tenant_id',true)::uuid,$1,$2,$3,$4,$5::jsonb,$6,$7,$8)
-        `, [userId, action, resource, resourceId ?? null,
-           newData,
-           req.ip ?? null,
-           req.headers['user-agent'] ?? null,
-           (req as Request & { requestId?: string }).requestId ?? null,
-        ]).catch(() => {})  // never block the response
-
-        // v4.31.0: every successful mutation also emits a webhook event.
-        // Subscribers filter by `{resource}.{action}` (e.g. 'projects.create').
-        // Payload intentionally omits `newData` — webhooks go to external URLs,
-        // so we send only the resource identity and let subscribers re-fetch
-        // via the API if they need details. Fire-and-forget; errors logged.
-        emitEvent(tenantId, `${resource}.${action}`, {
-          resourceId: resourceId ?? null,
-          userId,
-          requestId: (req as Request & { requestId?: string }).requestId ?? null,
-        })
-      }
-    }
-    return origJson(body)
-  }
-  next()
-})
+app.use(auditLog)
 
 // ─── Health ───────────────────────────────────────────────────────────────────
 // Enterprise-grade: verifies DB connectivity with a live query ping.
