@@ -346,6 +346,23 @@ app.get('/api/v1/health', async (_req: Request, res: Response) => {
     redisPingMs = Date.now() - t0
   } catch { /* redisPing stays false */ }
 
+  // DR gap G17: probe the object store instead of echoing STORAGE_BACKEND.
+  // Deliberately does NOT feed `allOk` - redis is treated the same way, and
+  // failing the Fly health check on a storage outage would restart-loop the
+  // machine without fixing the bucket.
+  let storageOk = false
+  let storageMs: number | null = null
+  let storageErr: string | undefined
+  try {
+    const { getStorage } = await import('./files/storage')
+    const h = await getStorage().health()
+    storageOk  = h.ok
+    storageMs  = h.latencyMs
+    storageErr = h.error
+  } catch (err) {
+    storageErr = (err as Error).message
+  }
+
   const allOk = dbOk && dbPing
   setDbUp(dbOk && dbPing)   // OPS-003: expose db health as a Prometheus gauge for alerting
   const mem   = process.memoryUsage()
@@ -359,6 +376,12 @@ app.get('/api/v1/health', async (_req: Request, res: Response) => {
     checks: {
       db:    { ok: dbOk && dbPing, latencyMs: dbPingMs, pool: poolStats() },
       redis: { ok: redisPing,      latencyMs: redisPingMs },
+      storage: {
+        ok:        storageOk,
+        latencyMs: storageMs,
+        backend:   process.env['STORAGE_BACKEND'] ?? 'local',
+        ...(storageErr ? { error: storageErr } : {}),
+      },
     },
     memory: {
       heapUsedMb:  Math.round(mem.heapUsed  / 1024 / 1024),

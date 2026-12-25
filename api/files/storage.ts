@@ -138,6 +138,24 @@ export interface IStorage {
    * renders INLINE, so the response has to stay under this process's control.
    */
   readStream(key: string): Promise<NodeJS.ReadableStream | null>
+  /**
+   * Liveness probe for the backend itself, for `GET /api/v1/health`.
+   *
+   * DR gap G17: health used to report `storage` by echoing STORAGE_BACKEND, so
+   * it said `s3` even when the bucket was unreachable — drill 2 booted with
+   * invalid Tigris credentials and health still returned ok. This must surface
+   * a real failure, so unlike objectExists() it does NOT swallow errors: that
+   * method ends in `catch { return false }`, which cannot tell "no such object"
+   * from "bad credentials" and would reproduce the same blind spot.
+   */
+  health(): Promise<StorageHealth>
+}
+
+export interface StorageHealth {
+  ok: boolean
+  latencyMs: number
+  /** Failure reason, when ok is false. Never contains credentials. */
+  error?: string
 }
 
 // ─── Local filesystem backend ─────────────────────────────────────────────────
@@ -229,6 +247,17 @@ class LocalStorage implements IStorage {
 
   async objectExists(key: string): Promise<boolean> {
     return fs.existsSync(this._fullPath(key))
+  }
+
+  async health(): Promise<StorageHealth> {
+    const t0 = Date.now()
+    try {
+      fs.mkdirSync(LOCAL_DIR, { recursive: true })
+      fs.accessSync(LOCAL_DIR, fs.constants.W_OK)
+      return { ok: true, latencyMs: Date.now() - t0 }
+    } catch (err) {
+      return { ok: false, latencyMs: Date.now() - t0, error: (err as Error).message }
+    }
   }
 
   async getMetadata(key: string): Promise<ObjectMetadata | null> {
@@ -385,6 +414,26 @@ class S3Storage implements IStorage {
       await this._client.send(new HeadObjectCommand({ Bucket: this._bucket, Key: key }))
       return true
     } catch { return false }
+  }
+
+  async health(): Promise<StorageHealth> {
+     
+    const { HeadBucketCommand } = require('@aws-sdk/client-s3')
+    const t0 = Date.now()
+    try {
+      await this._client.send(new HeadBucketCommand({ Bucket: this._bucket }))
+      return { ok: true, latencyMs: Date.now() - t0 }
+    } catch (err) {
+      // Report the error class, not the message: SDK messages can echo the
+      // endpoint and request context. The bucket name is already public config.
+      const e = err as { name?: string; $metadata?: { httpStatusCode?: number } }
+      const status = e.$metadata?.httpStatusCode
+      return {
+        ok: false,
+        latencyMs: Date.now() - t0,
+        error: `${e.name ?? 'Error'}${status ? ` (HTTP ${status})` : ''} on bucket ${this._bucket}`,
+      }
+    }
   }
 
   async getMetadata(key: string): Promise<ObjectMetadata | null> {
