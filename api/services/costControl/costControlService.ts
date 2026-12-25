@@ -5,6 +5,7 @@
  * Reads from existing tables — no new migration needed.
  */
 import { tenantQuery } from '../../db/pool'
+import { COMMITTED_PO_STATUSES } from '../epc/rules'
 import { coNumberOf } from '../changeOrders/changeOrderService'
 
 export interface MonthlyTrend {
@@ -42,6 +43,7 @@ export interface CostControlSnapshot {
   pendingCo:      number
   revisedBudget:  number
   committedSubs:  number
+  committedPos:   number
   invoicedToDate: number
   approvedInv:    number
   acwp:           number
@@ -88,19 +90,30 @@ export async function getCostControlSnapshot(
   const approvedCo = Number(coResult.rows[0]?.approved_co ?? 0)
   const pendingCo  = Number(coResult.rows[0]?.pending_co  ?? 0)
 
-  // ── 3. Subcontract + invoice totals ────────────────────────────────────────
+  // ── 3. Subcontract, purchase order + invoice totals ────────────────────────
+  // Invoices are totalled per subcontract BEFORE the join. Joined row by row, a
+  // contract with three invoices counted its value three times.
   const subResult = await tenantQuery(tenantId, `
     SELECT
       COALESCE(SUM(s.contract_value) FILTER (WHERE s.status IN ('active','complete')), 0) AS committed_subs,
-      COALESCE(SUM(i.gross_amount),  0)                                                    AS invoiced_total,
-      COALESCE(SUM(i.gross_amount) FILTER (WHERE i.status = 'approved'), 0)                AS approved_inv
+      COALESCE(SUM(i.invoiced), 0)                                                         AS invoiced_total,
+      COALESCE(SUM(i.approved), 0)                                                         AS approved_inv,
+      (SELECT COALESCE(SUM(po.total_amount), 0)
+         FROM purchase_orders po
+        WHERE po.tenant_id = $1 AND po.project_id = $2
+          AND po.status::text = ANY($3::text[]))                                           AS committed_pos
     FROM       subcontracts s
-    LEFT JOIN  subcontract_invoices i ON i.subcontract_id = s.id AND i.tenant_id = s.tenant_id
+    LEFT JOIN  (SELECT subcontract_id,
+                       SUM(gross_amount)                                      AS invoiced,
+                       SUM(gross_amount) FILTER (WHERE status = 'approved')   AS approved
+                  FROM subcontract_invoices WHERE tenant_id = $1
+                 GROUP BY subcontract_id) i ON i.subcontract_id = s.id
     WHERE      s.tenant_id  = $1
       AND      s.project_id = $2
-  `, [tenantId, projectId])
+  `, [tenantId, projectId, COMMITTED_PO_STATUSES])
 
   const committedSubs  = Number(subResult.rows[0]?.committed_subs  ?? 0)
+  const committedPos   = Number(subResult.rows[0]?.committed_pos   ?? 0)
   const invoicedToDate = Number(subResult.rows[0]?.invoiced_total   ?? 0)
   const approvedInv    = Number(subResult.rows[0]?.approved_inv     ?? 0)
 
@@ -221,6 +234,7 @@ export async function getCostControlSnapshot(
     pendingCo,
     revisedBudget,
     committedSubs,
+    committedPos,
     invoicedToDate,
     approvedInv,
     acwp,

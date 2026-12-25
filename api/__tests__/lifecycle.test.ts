@@ -65,7 +65,7 @@ const NOW = new Date('2026-06-22T12:00:00Z')
 function facts(over: Partial<LifecycleFacts> = {}): LifecycleFacts {
   return {
     budget: 0, openRfis: 0, openCriticalRfis: 0, openSubmittals: 0,
-    pendingChangeOrders: 0, failedInspections: 0, openNcrs: 0, openPunch: 0, ...over,
+    pendingChangeOrders: 0, failedInspections: 0, openNcrs: 0, openPunch: 0, openHazopActions: 0, ...over,
   }
 }
 function project(over: Partial<ProjectLifecycleInput> = {}): ProjectLifecycleInput {
@@ -162,8 +162,8 @@ function makeApp() {
 
 // Query order in getProjectLifecycle: project, openRfis, openCriticalRfis,
 // openSubmittals, pendingChangeOrders, failedInspections, openNcrs, openPunch,
-// projectBudget, approvals.
-function mockLifecycle(opts: { phase: string; ncrs?: string; punch?: string; budget?: string; approvals?: any[] }) {
+// projectBudget, openHazopActions, approvals.
+function mockLifecycle(opts: { phase: string; ncrs?: string; punch?: string; budget?: string; hazop?: string; approvals?: any[] }) {
   mockQuery
     .mockResolvedValueOnce({ rows: [{ id: 'p1', current_phase: opts.phase, project_manager: 'u9' }] }) // project
     .mockResolvedValueOnce({ rows: [{ c: '0' }] }) // openRfis
@@ -174,6 +174,7 @@ function mockLifecycle(opts: { phase: string; ncrs?: string; punch?: string; bud
     .mockResolvedValueOnce({ rows: [{ c: opts.ncrs ?? '0' }] }) // openNcrs
     .mockResolvedValueOnce({ rows: [{ c: opts.punch ?? '0' }] }) // openPunch
     .mockResolvedValueOnce({ rows: [{ budget: opts.budget ?? '0' }] }) // projectBudget
+    .mockResolvedValueOnce({ rows: [{ c: opts.hazop ?? '0' }] }) // openHazopActions
     .mockResolvedValueOnce({ rows: opts.approvals ?? [] }) // approvals
 }
 

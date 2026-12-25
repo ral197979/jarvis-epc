@@ -118,12 +118,15 @@ export const STATE_POLICIES: readonly StatePolicy[] = [
     entity: 'purchase_orders', field: 'status', bodyKeys: ['status'],
     transitionOwned: [
       { value: 'approved', canonical: 'POST /:id/approve', capability: 'procurement.approve' },
+      { value: 'issued',   canonical: 'POST /:id/issue',   capability: 'procurement.write' },
     ],
-    ordinary: ['draft', 'pending_approval', 'issued', 'partial_delivery', 'delivered', 'invoiced', 'closed', 'cancelled'],
-    genericEndpoints: ['procurement.ts purchaseOrdersRouter.PATCH /:id'],
+    ordinary: ['draft', 'pending_approval', 'partial_delivery', 'delivered', 'invoiced', 'closed', 'cancelled'],
+    genericEndpoints: ['procurement.ts purchaseOrdersRouter.PATCH /:id', 'procurement.ts purchaseOrdersRouter.POST /'],
     note: 'po_status enum minus the approval verdict. Raising a PO to pending_approval, and the '
         + 'downstream fulfilment states an approved PO passes through, are ordinary procurement work. '
-        + 'Only `approved` commits spend, and only the canonical route stamps approved_by/approved_at.',
+        + 'Only `approved` commits spend, and only the canonical route stamps approved_by/approved_at. '
+        + '`issued` has its own route because only an approved order may be sent. `cancelled` is ordinary only '
+        + 'before approval: PO_EDIT_MOVES refuses it afterwards, when POST /:id/cancel decides it instead.',
   },
   {
     entity: 'vendors', field: 'status', bodyKeys: ['status'],
@@ -267,6 +270,25 @@ export interface OrdinaryStateWriter {
 }
 
 export const ORDINARY_STATE_WRITERS: readonly OrdinaryStateWriter[] = [
+  // ── EPC lifecycle: records and requests that decide nothing ────────────────
+  { endpoint: 'procurement.ts purchaseOrdersRouter.PATCH /:id/milestones/:kind',
+    reason: 'Recording that an issued order arrived marks it delivered. It reports a fact, and the milestone '
+          + 'rules refuse shipment without a passed or waived factory test.' },
+  { endpoint: 'subcontracts.ts subcontractsRouter.POST /bid-submissions/:id/withdraw',
+    reason: 'Records that the bidder pulled out. The bidder made the decision and the record commits nothing.' },
+  { endpoint: 'proposals.ts proposalsRouter.POST /proposals/:id/stage',
+    reason: 'Tracks where a bid stands, one step at a time through a fixed list. Submitting, awarding, losing '
+          + 'and declining are separate routes, and none of them can be reached by naming a stage.' },
+  { endpoint: 'proposals.ts proposalsRouter.POST /proposals/:id/log/:entryId/answer',
+    reason: 'Answers a clarification or addendum in the bid log. It supplies information, like answering an RFI.' },
+  { endpoint: 'proposals.ts proposalsRouter.POST /proposals/:id/request-review',
+    reason: 'Asks for the internal review. The decision is POST /proposals/:id/review, a registered transition.' },
+  { endpoint: 'proposals.ts proposalsRouter.POST /proposals/:id/submit',
+    reason: 'Sends a draft whose internal review has already been approved. The review is the decision; '
+          + 'transitions.ts records this route as reclassified for the same reason.' },
+  { endpoint: 'contractAdmin.ts router.POST /claims/:id/submit',
+    reason: 'Records that notice of our own claim was given. Settling, rejecting and withdrawing are transitions.' },
+
   // ── Operational tracking: open → in progress → done, no approver recorded ───
   { endpoint: 'actions.ts actionsRouter.PATCH /:id',
     reason: 'action_status is open/in_progress/overdue/completed/cancelled — a to-do item worked by its '

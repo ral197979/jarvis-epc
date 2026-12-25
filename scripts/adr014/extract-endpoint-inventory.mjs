@@ -424,7 +424,7 @@ function parseRouteFile (file) {
         const routePath = pathLit[1]
         // inline middleware = text between the path literal and the handler
         const after = args.slice(pathLit[0].length)
-        const handlerAt = after.search(/(async\s*)?\(\s*(req|_req)\b/)
+        const handlerAt = after.search(/(async\s*)?\(\s*(req|_req|c)\b/)
         const inline = handlerAt > 0 ? after.slice(0, handlerAt) : ''
         const inlineGuards = guardsWith(inline, alias)
         const scoped = scopedGuards

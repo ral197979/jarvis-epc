@@ -445,7 +445,9 @@ describe('Phase-3 adoption is counted honestly and not overclaimed', () => {
     // has no project parent), plus the project-scoped read and write of the
     // governed currency declaration. All four arrive scoped; none is a
     // reclassification of an endpoint that was previously unscoped.
-    expect(scoped).toBe(374)
+    // EPC lifecycle: +58 new routes that arrive scoped, and POST /purchase-orders,
+    // which now checks the project named in its body.
+    expect(scoped).toBe(433)
     // Conservation, not a ratio. Phase 3C asserted that capability-only was the
     // overwhelming majority, which is an assertion designed to fail as the
     // rollout succeeds. What must hold at every point is that an endpoint only
@@ -460,7 +462,8 @@ describe('Phase-3 adoption is counted honestly and not overclaimed', () => {
     // emission route into four literal per-type routes, and the two governed
     // currency routes. Four of the five are scoped, one (vendor emission) is
     // capability-only because vendors have no project parent.
-    expect(plain + scoped, 'every capability-guarded endpoint is in exactly one of the two classes').toBe(755)
+    // EPC lifecycle: +71 new routes, -1 (POST /proposals/:id/won). 755 → 825.
+    expect(plain + scoped, 'every capability-guarded endpoint is in exactly one of the two classes').toBe(825)
   })
 })
 

@@ -5,7 +5,9 @@
  *
  * Routes:
  *   /api/v1/vendors          — GET, POST, PATCH /:id, DELETE /:id
- *   /api/v1/purchase-orders  — GET, POST, PATCH /:id, POST /:id/approve
+ *                               GET/POST /:id/prequalifications, POST /prequalifications/:id/decide
+ *   /api/v1/purchase-orders  — GET, POST, PATCH /:id, POST /:id/{approve,issue,cancel,waive-factory-test}
+ *                               GET/POST /:id/milestones, PATCH /:id/milestones/:kind
  *   /api/v1/rfis             — GET, POST, PATCH /:id, POST /:id/respond
  *   /api/v1/submittals       — GET, POST, PATCH /:id, POST /:id/review
  */
@@ -16,10 +18,16 @@ import { requireAuth, AuthenticatedRequest } from '../auth'
 import { requireTenant, TenantRequest } from '../middleware/tenant'
 import { slog } from '../../src/modules/observability/index'
 import { resolveCurrentUser } from '../authz/currentUser'
-import { projectScopeSql, requireRecordScope, collectionScopeSql, collectionScopeParams } from '../authz/recordScope'
+import { projectScopeSql, requireRecordScope, requireBodyProjectScope, collectionScopeSql, collectionScopeParams } from '../authz/recordScope'
 import { requireCapability } from '../authz/requireCapability'
 import { guardTransitionOwnedState } from '../authz/transitionStates'
 import { createAction } from '../services/actionService'  // v4.33.0 Ava
+import {
+  createPurchaseOrder, updatePurchaseOrder, issuePurchaseOrder, cancelPurchaseOrder,
+  listMilestones, trackMilestones, updateMilestone, waiveFactoryTest,
+} from '../services/procurement/purchaseOrderService'
+import { listPrequalifications, addPrequalification, decidePrequalification } from '../services/procurement/bidEvaluationService'
+import { handle } from './epcHandler'
 
 type Req = AuthenticatedRequest & TenantRequest
 
@@ -92,19 +100,16 @@ vendorsRouter.get('/:id', requireCapability('procurement.view') as never, async 
   res.json({ data: result.rows[0] })
 })
 
-vendorsRouter.post('/', requireCapability('procurement.write') as never, async (req: Req, res: Response) => {
-  const { tenantId } = req
-  if (!tenantId) { res.status(400).json({ error: 'tenant_required' }); return }
-  const b = req.body as Record<string, unknown>
-  if (!b['code'] || !b['name']) { res.status(422).json({ error: 'validation', message: 'code and name required' }); return }
-
-  const result = await tenantQuery(tenantId, `
+vendorsRouter.post('/', requireCapability('procurement.write') as never, guardTransitionOwnedState('vendors') as never, handle(async (c) => {
+  const b = c.raw
+  const code = c.body.requiredText('code', 50), name = c.body.requiredText('name', 255)
+  const result = await tenantQuery(c.tenantId, `
     INSERT INTO vendors (tenant_id,code,name,type,status,country,address,primary_contact,email,phone,website,tax_id,payment_terms,currency,categories,metadata)
     VALUES (current_setting('app.current_tenant_id',true)::uuid,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
     RETURNING *
-  `, [b['code'],b['name'],b['type']??null,b['status']??'prospect',b['country']??null,b['address']??null,b['primary_contact']??null,b['email']??null,b['phone']??null,b['website']??null,b['tax_id']??null,b['payment_terms']??null,b['currency']??'USD',b['categories']??[],JSON.stringify(b['metadata']??{})])
-  res.status(201).json({ data: result.rows[0] })
-})
+  `, [code,name,b['type']??null,b['status']??'prospect',b['country']??null,b['address']??null,b['primary_contact']??null,b['email']??null,b['phone']??null,b['website']??null,b['tax_id']??null,b['payment_terms']??null,b['currency']??'USD',b['categories']??[],JSON.stringify(b['metadata']??{})])
+  return result.rows[0]
+}, 201))
 
 vendorsRouter.patch('/:id', requireCapability('procurement.write') as never, guardTransitionOwnedState('vendors') as never, async (req: Req, res: Response) => {
   const { tenantId } = req
@@ -153,9 +158,23 @@ vendorsRouter.post('/:id/approve', requireCapability('procurement.approve') as n
   res.json({ data: result.rows[0] })
 })
 
+// ─── Prequalification ─────────────────────────────────────────────────────────
+
+vendorsRouter.get('/:id/prequalifications', requireCapability('procurement.view') as never,
+  handle(async (c) => listPrequalifications(c.tenantId, c.param('id'))))
+
+vendorsRouter.post('/:id/prequalifications', requireCapability('procurement.write') as never,
+  handle(async (c) => addPrequalification(c.tenantId, c.param('id'), c.userId, c.body), 201))
+
+vendorsRouter.post('/prequalifications/:id/decide', requireCapability('procurement.approve') as never,
+  handle(async (c) => decidePrequalification(c.tenantId, c.param('id'), c.userId, c.body)))
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // PURCHASE ORDERS
 // ═══════════════════════════════════════════════════════════════════════════════
+
+// As text, or a server east of UTC reports the day before.
+const PO_DAYS = ['required_date', 'issued_date', 'delivery_date'].map(d => `po.${d}::text AS ${d}`).join(', ')
 
 export const purchaseOrdersRouter = Router()
 purchaseOrdersRouter.use(..._authMiddleware())
@@ -188,7 +207,7 @@ purchaseOrdersRouter.get('/', requireCapability('procurement.view') as never, as
 
   const [data, count] = await Promise.all([
     tenantQuery(tenantId, `
-      SELECT po.*, v.name AS vendor_name, p.code AS project_code, p.name AS project_name,
+      SELECT po.*, ${PO_DAYS}, v.name AS vendor_name, p.code AS project_code, p.name AS project_name,
              ab.display_name AS approved_by_name
       FROM purchase_orders po
       JOIN vendors v ON v.id = po.vendor_id
@@ -214,7 +233,7 @@ purchaseOrdersRouter.get('/:id', requireCapability('procurement.view') as never,
   if (!tenantId) { res.status(400).json({ error: 'tenant_required' }); return }
 
   const result = await tenantQuery(tenantId, `
-    SELECT po.*, v.name AS vendor_name, v.email AS vendor_email,
+    SELECT po.*, ${PO_DAYS}, v.name AS vendor_name, v.email AS vendor_email,
            p.code AS project_code, p.name AS project_name,
            c.contract_number, ab.display_name AS approved_by_name
     FROM purchase_orders po
@@ -229,43 +248,11 @@ purchaseOrdersRouter.get('/:id', requireCapability('procurement.view') as never,
   res.json({ data: result.rows[0] })
 })
 
-purchaseOrdersRouter.post('/', requireCapability('procurement.write') as never, async (req: Req, res: Response) => {
-  const { tenantId } = req
-  if (!tenantId) { res.status(400).json({ error: 'tenant_required' }); return }
-  const b = req.body as Record<string, unknown>
-  if (!b['po_number'] || !b['project_id'] || !b['vendor_id'] || !b['title']) {
-    res.status(422).json({ error: 'validation', message: 'po_number, project_id, vendor_id, title required' }); return
-  }
+purchaseOrdersRouter.post('/', requireCapability('procurement.write') as never, requireBodyProjectScope('project_id') as never, guardTransitionOwnedState('purchase_orders') as never,
+  handle(async (c) => createPurchaseOrder(c.tenantId, c.userId, c.body, c.raw), 201))
 
-  const result = await tenantQuery(tenantId, `
-    INSERT INTO purchase_orders (tenant_id,project_id,vendor_id,contract_id,po_number,title,status,currency,subtotal,tax_amount,total_amount,required_date,line_items,shipping_to,notes,metadata,created_by)
-    VALUES (current_setting('app.current_tenant_id',true)::uuid,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-    RETURNING *
-  `, [b['project_id'],b['vendor_id'],b['contract_id']??null,b['po_number'],b['title'],b['status']??'draft',b['currency']??'USD',b['subtotal']??0,b['tax_amount']??0,b['total_amount']??0,b['required_date']??null,JSON.stringify(b['line_items']??[]),b['shipping_to']??null,b['notes']??null,JSON.stringify(b['metadata']??{}),req.auth?.sub??null])
-  res.status(201).json({ data: result.rows[0] })
-})
-
-purchaseOrdersRouter.patch('/:id', requireCapability('procurement.write') as never, requireRecordScope('purchase_orders') as never, guardTransitionOwnedState('purchase_orders') as never, async (req: Req, res: Response) => {
-  const { tenantId } = req
-  if (!tenantId) { res.status(400).json({ error: 'tenant_required' }); return }
-
-  const fields = ['title','status','currency','subtotal','tax_amount','total_amount','received_amount','required_date','issued_date','delivery_date','line_items','shipping_to','notes','metadata']
-  const sets: string[] = []; const vals: unknown[] = []; let i = 1
-  for (const f of fields) {
-    if (Object.prototype.hasOwnProperty.call(req.body, f)) {
-      sets.push(`${f} = $${i++}`)
-      vals.push(['line_items','metadata'].includes(f) ? JSON.stringify(req.body[f]) : req.body[f])
-    }
-  }
-  if (!sets.length) { res.status(422).json({ error: 'validation', message: 'No valid fields' }); return }
-  vals.push(req.params['id'])
-  const result = await tenantQuery(tenantId, `
-    UPDATE purchase_orders SET ${sets.join(',')}
-    WHERE id = $${i} AND tenant_id = current_setting('app.current_tenant_id',true)::uuid RETURNING *
-  `, vals)
-  if (!result.rows[0]) { res.status(404).json({ error: 'not_found' }); return }
-  res.json({ data: result.rows[0] })
-})
+purchaseOrdersRouter.patch('/:id', requireCapability('procurement.write') as never, requireRecordScope('purchase_orders') as never, guardTransitionOwnedState('purchase_orders') as never,
+  handle(async (c) => updatePurchaseOrder(c.tenantId, c.param('id'), c.body, c.raw)))
 
 purchaseOrdersRouter.post('/:id/approve', requireCapability('procurement.approve') as never, requireRecordScope('purchase_orders') as never, async (req: Req, res: Response) => {
   const { tenantId } = req
@@ -286,6 +273,24 @@ purchaseOrdersRouter.post('/:id/approve', requireCapability('procurement.approve
   slog('INFO', 'procurement', '[po] Approved', { tenantId, poId: req.params['id'], by: req.auth?.sub })
   res.json({ data: result.rows[0] })
 })
+
+purchaseOrdersRouter.post('/:id/issue', requireCapability('procurement.write') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => issuePurchaseOrder(c.tenantId, c.param('id'), c.body)))
+
+purchaseOrdersRouter.post('/:id/cancel', requireCapability('procurement.approve') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => cancelPurchaseOrder(c.tenantId, c.param('id'), c.body)))
+
+purchaseOrdersRouter.get('/:id/milestones', requireCapability('procurement.view') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => listMilestones(c.tenantId, c.param('id'))))
+
+purchaseOrdersRouter.post('/:id/milestones', requireCapability('procurement.write') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => trackMilestones(c.tenantId, c.param('id')), 201))
+
+purchaseOrdersRouter.patch('/:id/milestones/:kind', requireCapability('procurement.write') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => updateMilestone(c.tenantId, c.param('id'), c.param('kind'), c.userId, c.body)))
+
+purchaseOrdersRouter.post('/:id/waive-factory-test', requireCapability('procurement.approve') as never, requireRecordScope('purchase_orders') as never,
+  handle(async (c) => waiveFactoryTest(c.tenantId, c.param('id'), c.userId, c.body)))
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // RFIs

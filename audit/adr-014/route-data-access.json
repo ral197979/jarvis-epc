@@ -1,11 +1,11 @@
 {
   "generatedFrom": "api/routes/*.ts + api/services/**/*.ts",
   "counts": {
-    "endpoints": 785,
-    "resolvedHandlerSql": 251,
-    "resolvedViaService": 469,
-    "unresolved": 65,
-    "serviceFunctionsIndexed": 1643
+    "endpoints": 860,
+    "resolvedHandlerSql": 249,
+    "resolvedViaService": 540,
+    "unresolved": 71,
+    "serviceFunctionsIndexed": 1742
   },
   "endpoints": [
     {
@@ -3746,7 +3746,7 @@
       "method": "GET",
       "path": "/api/v1/bid-packages/:id",
       "file": "api/routes/subcontracts.ts",
-      "line": 88,
+      "line": 107,
       "pathParams": [
         "id"
       ],
@@ -3772,10 +3772,46 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/bid-packages/:id",
+      "file": "api/routes/subcontracts.ts",
+      "line": 88,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "bid_packages",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "updateBidPackage",
+          "inFile": "api/services/procurement/subcontractService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "bid_packages"
+      ],
+      "delegatesTo": [
+        "updateBidPackage"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/cancel",
       "file": "api/routes/subcontracts.ts",
-      "line": 115,
+      "line": 134,
       "pathParams": [
         "id"
       ],
@@ -3811,7 +3847,7 @@
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/close",
       "file": "api/routes/subcontracts.ts",
-      "line": 106,
+      "line": 125,
       "pathParams": [
         "id"
       ],
@@ -3844,10 +3880,47 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/bid-packages/:id/evaluation",
+      "file": "api/routes/subcontracts.ts",
+      "line": 156,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "bid_leveling_items",
+        "bid_offers",
+        "bid_packages",
+        "bid_submissions",
+        "lateral",
+        "vendor_prequalifications",
+        "vendors"
+      ],
+      "readsFrom": [
+        "bid_packages",
+        "bid_submissions",
+        "bid_offers",
+        "bid_leveling_items"
+      ],
+      "primaryReadTable": "bid_packages",
+      "writeTables": [],
+      "delegatesTo": [
+        "getEvaluation"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/issue",
       "file": "api/routes/subcontracts.ts",
-      "line": 97,
+      "line": 116,
       "pathParams": [
         "id"
       ],
@@ -3880,10 +3953,68 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/bid-packages/:id/rescind-award",
+      "file": "api/routes/subcontracts.ts",
+      "line": 177,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "purchase_orders",
+          "scopeColumns": [],
+          "viaFunction": "rescindAward",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "bid_submissions",
+          "scopeColumns": [],
+          "viaFunction": "rescindAward",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "bid_packages",
+          "scopeColumns": [],
+          "viaFunction": "rescindAward",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [
+        "bid_submissions",
+        "purchase_orders",
+        "subcontract_invoices",
+        "subcontracts"
+      ],
+      "readsFrom": [
+        "purchase_orders",
+        "subcontracts"
+      ],
+      "primaryReadTable": "purchase_orders",
+      "writeTables": [
+        "bid_packages",
+        "bid_submissions",
+        "purchase_orders"
+      ],
+      "delegatesTo": [
+        "rescindAward"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/bid-packages/:id/submissions",
       "file": "api/routes/subcontracts.ts",
-      "line": 126,
+      "line": 145,
       "pathParams": [
         "id"
       ],
@@ -3912,7 +4043,7 @@
       "method": "POST",
       "path": "/api/v1/bid-packages/:id/submissions",
       "file": "api/routes/subcontracts.ts",
-      "line": 134,
+      "line": 153,
       "pathParams": [
         "id"
       ],
@@ -3927,18 +4058,43 @@
           "op": "INSERT",
           "table": "bid_submissions",
           "scopeColumns": [],
-          "viaFunction": "submitBid",
-          "inFile": "api/services/procurement/subcontractService.ts"
+          "viaFunction": "enterBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "bid_offers",
+          "scopeColumns": [
+            "created_by"
+          ],
+          "viaFunction": "enterBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "DELETE",
+          "table": "bid_offers",
+          "scopeColumns": [
+            "created_by"
+          ],
+          "viaFunction": "enterBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
         }
       ],
-      "reads": [],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "reads": [
+        "bid_offers",
+        "the"
+      ],
+      "readsFrom": [
+        "the",
+        "bid_offers"
+      ],
+      "primaryReadTable": "the",
       "writeTables": [
+        "bid_offers",
         "bid_submissions"
       ],
       "delegatesTo": [
-        "submitBid"
+        "enterBid"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -3946,7 +4102,7 @@
       "method": "POST",
       "path": "/api/v1/bid-submissions/:id/award",
       "file": "api/routes/subcontracts.ts",
-      "line": 144,
+      "line": 174,
       "pathParams": [
         "id"
       ],
@@ -3959,45 +4115,263 @@
       "writes": [
         {
           "op": "INSERT",
+          "table": "purchase_orders",
+          "scopeColumns": [],
+          "viaFunction": "awardBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "INSERT",
           "table": "subcontracts",
           "scopeColumns": [
             "project_id",
             "tenant_id"
           ],
           "viaFunction": "awardBid",
-          "inFile": "api/services/procurement/subcontractService.ts"
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "bid_submissions",
+          "scopeColumns": [],
+          "viaFunction": "awardBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
         },
         {
           "op": "UPDATE",
           "table": "bid_submissions",
           "scopeColumns": [
-            "tenant_id"
+            "project_id"
           ],
           "viaFunction": "awardBid",
-          "inFile": "api/services/procurement/subcontractService.ts"
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
         },
         {
           "op": "UPDATE",
           "table": "bid_packages",
           "scopeColumns": [
-            "tenant_id"
+            "project_id"
           ],
           "viaFunction": "awardBid",
-          "inFile": "api/services/procurement/subcontractService.ts"
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
         }
       ],
       "reads": [
-        "subcontracts"
+        "bid_submissions",
+        "projects",
+        "purchase_orders",
+        "subcontracts",
+        "vendor_prequalifications"
       ],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "readsFrom": [
+        "bid_submissions",
+        "vendor_prequalifications",
+        "projects",
+        "purchase_orders"
+      ],
+      "primaryReadTable": "bid_submissions",
       "writeTables": [
         "bid_packages",
         "bid_submissions",
+        "purchase_orders",
         "subcontracts"
       ],
       "delegatesTo": [
         "awardBid"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/bid-submissions/:id/evaluation",
+      "file": "api/routes/subcontracts.ts",
+      "line": 159,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "bid_submissions",
+          "scopeColumns": [],
+          "viaFunction": "evaluateBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "bid_submissions",
+          "scopeColumns": [],
+          "viaFunction": "evaluateBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "bid_submissions"
+      ],
+      "delegatesTo": [
+        "evaluateBid"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/leveling",
+      "file": "api/routes/subcontracts.ts",
+      "line": 162,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "bid_leveling_items",
+          "scopeColumns": [],
+          "viaFunction": "addLeveling",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "bid_leveling_items"
+      ],
+      "delegatesTo": [
+        "addLeveling"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/bid-submissions/:id/leveling/:itemId",
+      "file": "api/routes/subcontracts.ts",
+      "line": 165,
+      "pathParams": [
+        "id",
+        "itemId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "DELETE",
+          "table": "bid_leveling_items",
+          "scopeColumns": [],
+          "viaFunction": "removeLeveling",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [
+        "bid_leveling_items",
+        "gone"
+      ],
+      "readsFrom": [
+        "gone"
+      ],
+      "primaryReadTable": "gone",
+      "writeTables": [
+        "bid_leveling_items"
+      ],
+      "delegatesTo": [
+        "removeLeveling"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/offers",
+      "file": "api/routes/subcontracts.ts",
+      "line": 168,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "bid_offers",
+          "scopeColumns": [],
+          "viaFunction": "addOffer",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "bid_offers",
+          "scopeColumns": [],
+          "viaFunction": "addOffer",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [
+        "bid_offers"
+      ],
+      "readsFrom": [
+        "bid_offers"
+      ],
+      "primaryReadTable": "bid_offers",
+      "writeTables": [
+        "bid_offers"
+      ],
+      "delegatesTo": [
+        "addOffer"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bid-submissions/:id/withdraw",
+      "file": "api/routes/subcontracts.ts",
+      "line": 171,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "bid_submissions",
+          "scopeColumns": [],
+          "viaFunction": "withdrawBid",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "bid_submissions"
+      ],
+      "delegatesTo": [
+        "withdrawBid"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -4160,7 +4534,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/ava-estimate",
       "file": "api/routes/estimating.ts",
-      "line": 286,
+      "line": 306,
       "pathParams": [
         "modelId"
       ],
@@ -4204,7 +4578,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/elements",
       "file": "api/routes/estimating.ts",
-      "line": 110,
+      "line": 114,
       "pathParams": [
         "modelId"
       ],
@@ -4232,7 +4606,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/elements/:id",
       "file": "api/routes/estimating.ts",
-      "line": 129,
+      "line": 133,
       "pathParams": [
         "modelId",
         "id"
@@ -4264,7 +4638,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/elements/:id/link",
       "file": "api/routes/estimating.ts",
-      "line": 141,
+      "line": 145,
       "pathParams": [
         "modelId",
         "id"
@@ -4305,7 +4679,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/parse-elements",
       "file": "api/routes/estimating.ts",
-      "line": 71,
+      "line": 75,
       "pathParams": [
         "modelId"
       ],
@@ -4351,7 +4725,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/parse-job",
       "file": "api/routes/estimating.ts",
-      "line": 99,
+      "line": 103,
       "pathParams": [
         "modelId"
       ],
@@ -4379,7 +4753,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/parse-job",
       "file": "api/routes/estimating.ts",
-      "line": 87,
+      "line": 91,
       "pathParams": [
         "modelId"
       ],
@@ -4413,7 +4787,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/quantity-summary",
       "file": "api/routes/estimating.ts",
-      "line": 156,
+      "line": 160,
       "pathParams": [
         "modelId"
       ],
@@ -4441,7 +4815,7 @@
       "method": "GET",
       "path": "/api/v1/bim-models/:modelId/takeoff",
       "file": "api/routes/estimating.ts",
-      "line": 193,
+      "line": 197,
       "pathParams": [
         "modelId"
       ],
@@ -4469,7 +4843,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/takeoff",
       "file": "api/routes/estimating.ts",
-      "line": 168,
+      "line": 172,
       "pathParams": [
         "modelId"
       ],
@@ -4503,7 +4877,7 @@
       "method": "POST",
       "path": "/api/v1/bim-models/:modelId/takeoff/auto",
       "file": "api/routes/estimating.ts",
-      "line": 182,
+      "line": 186,
       "pathParams": [
         "modelId"
       ],
@@ -5173,6 +5547,216 @@
       ],
       "delegatesTo": [
         "voidChangeOrder"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/reject",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 45,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [
+        "rejectClaim"
+      ],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/settle",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 42,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "claims",
+          "scopeColumns": [],
+          "viaFunction": "settleClaim",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "claims",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "settleClaim",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [
+        "change_orders",
+        "claims"
+      ],
+      "readsFrom": [
+        "claims",
+        "change_orders"
+      ],
+      "primaryReadTable": "claims",
+      "writeTables": [
+        "claims"
+      ],
+      "delegatesTo": [
+        "settleClaim"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/submit",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 39,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "claims",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "submitClaim",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "claims"
+      ],
+      "delegatesTo": [
+        "submitClaim"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/claims/:id/withdraw",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 48,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [
+        "withdrawClaim"
+      ],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/closeout-items/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 51,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "DELETE",
+          "table": "closeout_items",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "removeCloseoutItem",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [
+        "closeout_items",
+        "gone"
+      ],
+      "readsFrom": [
+        "gone"
+      ],
+      "primaryReadTable": "gone",
+      "writeTables": [
+        "closeout_items"
+      ],
+      "delegatesTo": [
+        "removeCloseoutItem"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/closeout-items/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 39,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "closeout_items",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "recordDelivery",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "closeout_items"
+      ],
+      "delegatesTo": [
+        "recordDelivery"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -6685,7 +7269,7 @@
       "method": "GET",
       "path": "/api/v1/cost-items/search",
       "file": "api/routes/estimating.ts",
-      "line": 205,
+      "line": 209,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -6937,7 +7521,7 @@
       "method": "DELETE",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 116,
+      "line": 129,
       "pathParams": [
         "id"
       ],
@@ -6973,7 +7557,7 @@
       "method": "GET",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 83,
+      "line": 86,
       "pathParams": [
         "id"
       ],
@@ -6999,7 +7583,7 @@
       "method": "PATCH",
       "path": "/api/v1/drawings/:id",
       "file": "api/routes/drawings.ts",
-      "line": 96,
+      "line": 99,
       "pathParams": [
         "id"
       ],
@@ -7028,10 +7612,48 @@
       "resolvedVia": "HANDLER_SQL"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/drawings/:id/issue",
+      "file": "api/routes/drawings.ts",
+      "line": 142,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "drawings",
+          "scopeColumns": [],
+          "viaFunction": "issueDrawing",
+          "inFile": "api/services/engineering/hazopService.ts"
+        }
+      ],
+      "reads": [
+        "drawings"
+      ],
+      "readsFrom": [
+        "drawings"
+      ],
+      "primaryReadTable": "drawings",
+      "writeTables": [
+        "drawings"
+      ],
+      "delegatesTo": [
+        "issueDrawing"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/drawings/:id/markups",
       "file": "api/routes/drawings.ts",
-      "line": 166,
+      "line": 187,
       "pathParams": [
         "id"
       ],
@@ -7057,7 +7679,7 @@
       "method": "POST",
       "path": "/api/v1/drawings/:id/markups",
       "file": "api/routes/drawings.ts",
-      "line": 185,
+      "line": 206,
       "pathParams": [
         "id"
       ],
@@ -7087,7 +7709,7 @@
       "method": "GET",
       "path": "/api/v1/drawings/:id/revisions",
       "file": "api/routes/drawings.ts",
-      "line": 129,
+      "line": 146,
       "pathParams": [
         "id"
       ],
@@ -7113,7 +7735,7 @@
       "method": "POST",
       "path": "/api/v1/drawings/:id/revisions",
       "file": "api/routes/drawings.ts",
-      "line": 142,
+      "line": 159,
       "pathParams": [
         "id"
       ],
@@ -7127,9 +7749,7 @@
         {
           "op": "INSERT",
           "table": "drawing_revisions",
-          "scopeColumns": [
-            "tenant_id"
-          ]
+          "scopeColumns": []
         },
         {
           "op": "UPDATE",
@@ -10054,7 +10674,7 @@
       "method": "GET",
       "path": "/api/v1/estimates",
       "file": "api/routes/estimating.ts",
-      "line": 233,
+      "line": 237,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -10080,7 +10700,7 @@
       "method": "POST",
       "path": "/api/v1/estimates",
       "file": "api/routes/estimating.ts",
-      "line": 221,
+      "line": 225,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -10097,9 +10717,14 @@
           "inFile": "api/services/estimating/estimatingService.ts"
         }
       ],
-      "reads": [],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "reads": [
+        "estimate_lines",
+        "estimates"
+      ],
+      "readsFrom": [
+        "estimates"
+      ],
+      "primaryReadTable": "estimates",
       "writeTables": [
         "estimates"
       ],
@@ -10112,7 +10737,7 @@
       "method": "GET",
       "path": "/api/v1/estimates/:id",
       "file": "api/routes/estimating.ts",
-      "line": 244,
+      "line": 248,
       "pathParams": [
         "id"
       ],
@@ -10139,10 +10764,51 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/estimates/:id",
+      "file": "api/routes/estimating.ts",
+      "line": 275,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "estimates",
+          "scopeColumns": [],
+          "viaFunction": "updateEstimate",
+          "inFile": "api/services/estimating/estimatingService.ts"
+        }
+      ],
+      "reads": [
+        "estimate_lines",
+        "estimates"
+      ],
+      "readsFrom": [
+        "estimates",
+        "estimate_lines"
+      ],
+      "primaryReadTable": "estimates",
+      "writeTables": [
+        "estimates"
+      ],
+      "delegatesTo": [
+        "getEstimate",
+        "updateEstimate"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/estimates/:id/approve",
       "file": "api/routes/estimating.ts",
-      "line": 270,
+      "line": 289,
       "pathParams": [
         "id"
       ],
@@ -10174,7 +10840,7 @@
       "method": "POST",
       "path": "/api/v1/estimates/:id/lines",
       "file": "api/routes/estimating.ts",
-      "line": 255,
+      "line": 259,
       "pathParams": [
         "id"
       ],
@@ -10191,12 +10857,49 @@
           "scopeColumns": [],
           "viaFunction": "addEstimateLines",
           "inFile": "api/services/estimating/estimatingService.ts"
-        },
+        }
+      ],
+      "reads": [
+        "estimate_lines",
+        "estimates"
+      ],
+      "readsFrom": [
+        "estimate_lines",
+        "estimates"
+      ],
+      "primaryReadTable": "estimate_lines",
+      "writeTables": [
+        "estimate_lines"
+      ],
+      "delegatesTo": [
+        "addEstimateLines",
+        "getEstimate"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/estimates/:id/lines/:lineId",
+      "file": "api/routes/estimating.ts",
+      "line": 282,
+      "pathParams": [
+        "id",
+        "lineId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
         {
-          "op": "UPDATE",
-          "table": "estimates",
-          "scopeColumns": [],
-          "viaFunction": "addEstimateLines",
+          "op": "DELETE",
+          "table": "estimate_lines",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "removeEstimateLine",
           "inFile": "api/services/estimating/estimatingService.ts"
         }
       ],
@@ -10205,17 +10908,16 @@
         "estimates"
       ],
       "readsFrom": [
-        "estimates",
-        "estimate_lines"
-      ],
-      "primaryReadTable": "estimates",
-      "writeTables": [
         "estimate_lines",
         "estimates"
       ],
+      "primaryReadTable": "estimate_lines",
+      "writeTables": [
+        "estimate_lines"
+      ],
       "delegatesTo": [
-        "addEstimateLines",
-        "getEstimate"
+        "getEstimate",
+        "removeEstimateLine"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -11263,6 +11965,140 @@
       "resolvedVia": "UNRESOLVED"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/hazop-items/:id",
+      "file": "api/routes/hazop.ts",
+      "line": 35,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "hazop_items",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "reassignItem",
+          "inFile": "api/services/engineering/hazopService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "hazop_items"
+      ],
+      "delegatesTo": [
+        "reassignItem"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hazop-items/:id/close",
+      "file": "api/routes/hazop.ts",
+      "line": 38,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "hazop_items",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "closeItem",
+          "inFile": "api/services/engineering/hazopService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "hazop_items"
+      ],
+      "delegatesTo": [
+        "closeItem"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/hazop-studies/:id/items",
+      "file": "api/routes/hazop.ts",
+      "line": 29,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "hazop_items"
+      ],
+      "readsFrom": [
+        "hazop_items"
+      ],
+      "primaryReadTable": "hazop_items",
+      "writeTables": [],
+      "delegatesTo": [
+        "listItems"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/hazop-studies/:id/items",
+      "file": "api/routes/hazop.ts",
+      "line": 32,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "hazop_items",
+          "scopeColumns": [],
+          "viaFunction": "addItem",
+          "inFile": "api/services/engineering/hazopService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "hazop_items"
+      ],
+      "delegatesTo": [
+        "addItem"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/inspection-templates",
       "file": "api/routes/inspections.ts",
@@ -11599,8 +12435,95 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/contract",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 60,
+      "line": 77,
       "pathParams": [],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [
+        "registeredAccountingProviders"
+      ],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/integrations/accounting/currency/:projectId",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 337,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "accounting_currency_declarations"
+      ],
+      "readsFrom": [
+        "accounting_currency_declarations"
+      ],
+      "primaryReadTable": "accounting_currency_declarations",
+      "writeTables": [],
+      "delegatesTo": [
+        "resolveDeclaredCurrency"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/integrations/accounting/currency/:projectId",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 357,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "accounting_currency_declarations",
+          "scopeColumns": [],
+          "viaFunction": "declareCurrency",
+          "inFile": "api/services/integration/accounting/accountingCurrency.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "accounting_currency_declarations"
+      ],
+      "delegatesTo": [
+        "declareCurrency",
+        "isGovernedCurrency"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/commitment/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 294,
+      "pathParams": [
+        "id"
+      ],
       "guards": [
         "requireAuth",
         "requireTenant"
@@ -11617,11 +12540,10 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/integrations/accounting/emit/:type/:id",
+      "path": "/api/v1/integrations/accounting/emit/payable_invoice/:id",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 175,
+      "line": 280,
       "pathParams": [
-        "type",
         "id"
       ],
       "guards": [
@@ -11635,16 +12557,58 @@
       "readsFrom": [],
       "primaryReadTable": null,
       "writeTables": [],
-      "delegatesTo": [
-        "emitAccountingDocument"
+      "delegatesTo": [],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/receivable_application/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 266,
+      "pathParams": [
+        "id"
       ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/accounting/emit/vendor/:id",
+      "file": "api/routes/accountingBoundary.ts",
+      "line": 316,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [],
       "resolvedVia": "UNRESOLVED"
     },
     {
       "method": "GET",
       "path": "/api/v1/integrations/accounting/outbound/:type/:id",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 96,
+      "line": 138,
       "pathParams": [
         "type",
         "id"
@@ -11669,7 +12633,7 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/party/:projectId/:provider",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 137,
+      "line": 187,
       "pathParams": [
         "projectId",
         "provider"
@@ -11698,7 +12662,7 @@
       "method": "PUT",
       "path": "/api/v1/integrations/accounting/party/:projectId/:provider",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 149,
+      "line": 199,
       "pathParams": [
         "projectId",
         "provider"
@@ -11737,7 +12701,7 @@
       "method": "GET",
       "path": "/api/v1/integrations/accounting/status/:type/:id",
       "file": "api/routes/accountingBoundary.ts",
-      "line": 210,
+      "line": 389,
       "pathParams": [
         "type",
         "id"
@@ -11931,6 +12895,15 @@
       "bodyProjectRefs": [],
       "mounted": true,
       "writes": [
+        {
+          "op": "UPDATE",
+          "table": "integration_jobs",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "failIntegrationJob",
+          "inFile": "api/services/integration/connectorFramework.ts"
+        },
         {
           "op": "UPDATE",
           "table": "integration_jobs",
@@ -12884,7 +13857,7 @@
       "method": "DELETE",
       "path": "/api/v1/markups/:markupId",
       "file": "api/routes/drawings.ts",
-      "line": 227,
+      "line": 248,
       "pathParams": [
         "markupId"
       ],
@@ -12920,7 +13893,7 @@
       "method": "PATCH",
       "path": "/api/v1/markups/:markupId",
       "file": "api/routes/drawings.ts",
-      "line": 203,
+      "line": 224,
       "pathParams": [
         "markupId"
       ],
@@ -14861,6 +15834,83 @@
       "resolvedVia": "HANDLER_SQL+SERVICE"
     },
     {
+      "method": "DELETE",
+      "path": "/api/v1/performance-guarantees/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 48,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "DELETE",
+          "table": "performance_guarantees",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "removeGuarantee",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [
+        "gone",
+        "performance_guarantees"
+      ],
+      "readsFrom": [
+        "gone"
+      ],
+      "primaryReadTable": "gone",
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "delegatesTo": [
+        "removeGuarantee"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/performance-guarantees/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 30,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "performance_guarantees",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "recordTest",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "delegatesTo": [
+        "recordTest"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/policies",
       "file": "api/routes/policies.ts",
@@ -15830,7 +16880,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/bid-packages",
       "file": "api/routes/subcontracts.ts",
-      "line": 72,
+      "line": 91,
       "pathParams": [
         "projectId"
       ],
@@ -15859,7 +16909,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/bid-packages",
       "file": "api/routes/subcontracts.ts",
-      "line": 62,
+      "line": 75,
       "pathParams": [
         "projectId"
       ],
@@ -15882,10 +16932,13 @@
         }
       ],
       "reads": [
-        "bid_packages"
+        "bid_packages",
+        "change_orders"
       ],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "readsFrom": [
+        "change_orders"
+      ],
+      "primaryReadTable": "change_orders",
       "writeTables": [
         "bid_packages"
       ],
@@ -15898,7 +16951,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/bid-packages/summary",
       "file": "api/routes/subcontracts.ts",
-      "line": 80,
+      "line": 99,
       "pathParams": [
         "projectId"
       ],
@@ -16305,6 +17358,138 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/claims",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 33,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "change_orders",
+        "claims"
+      ],
+      "readsFrom": [
+        "claims"
+      ],
+      "primaryReadTable": "claims",
+      "writeTables": [],
+      "delegatesTo": [
+        "listClaims"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/claims",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 36,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "claims",
+          "scopeColumns": [
+            "project_id"
+          ],
+          "viaFunction": "createClaim",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [
+        "claims",
+        "projects"
+      ],
+      "readsFrom": [
+        "projects"
+      ],
+      "primaryReadTable": "projects",
+      "writeTables": [
+        "claims"
+      ],
+      "delegatesTo": [
+        "createClaim"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/closeout-items",
+      "file": "api/routes/closeout.ts",
+      "line": 33,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "closeout_items"
+      ],
+      "readsFrom": [
+        "closeout_items"
+      ],
+      "primaryReadTable": "closeout_items",
+      "writeTables": [],
+      "delegatesTo": [
+        "listCloseoutItems"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/closeout-items",
+      "file": "api/routes/closeout.ts",
+      "line": 36,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "closeout_items",
+          "scopeColumns": [],
+          "viaFunction": "createCloseoutItem",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "closeout_items"
+      ],
+      "delegatesTo": [
+        "createCloseoutItem"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/commissioning-items",
       "file": "api/routes/commissioningItems.ts",
       "line": 51,
@@ -16348,6 +17533,7 @@
       "writes": [],
       "reads": [
         "projects",
+        "purchase_orders",
         "subcontract_invoices",
         "subcontracts",
         "vendors"
@@ -16355,6 +17541,7 @@
       "readsFrom": [
         "projects",
         "subcontracts",
+        "purchase_orders",
         "subcontract_invoices"
       ],
       "primaryReadTable": "projects",
@@ -16446,6 +17633,7 @@
         "evm_actuals",
         "evm_baselines",
         "evm_snapshots",
+        "purchase_orders",
         "subcontract_invoices",
         "subcontracts",
         "vendors"
@@ -16453,7 +17641,9 @@
       "readsFrom": [
         "evm_baselines",
         "change_orders",
+        "purchase_orders",
         "subcontracts",
+        "subcontract_invoices",
         "evm_actuals",
         "evm_snapshots"
       ],
@@ -16713,9 +17903,76 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/delay-damages",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 51,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "change_orders",
+        "claims",
+        "delay_damage_terms",
+        "projects"
+      ],
+      "readsFrom": [
+        "delay_damage_terms",
+        "projects",
+        "claims"
+      ],
+      "primaryReadTable": "delay_damage_terms",
+      "writeTables": [],
+      "delegatesTo": [
+        "getDelayDamages"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/projects/:projectId/delay-damages",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 54,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "delay_damage_terms",
+          "scopeColumns": [],
+          "viaFunction": "saveDelayTerms",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "delay_damage_terms"
+      ],
+      "delegatesTo": [
+        "saveDelayTerms"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/drawings",
       "file": "api/routes/drawings.ts",
-      "line": 32,
+      "line": 35,
       "pathParams": [
         "projectId"
       ],
@@ -16741,7 +17998,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/drawings",
       "file": "api/routes/drawings.ts",
-      "line": 59,
+      "line": 62,
       "pathParams": [
         "projectId"
       ],
@@ -17092,6 +18349,69 @@
       ],
       "delegatesTo": [
         "setGate"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/hazop-studies",
+      "file": "api/routes/hazop.ts",
+      "line": 23,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "hazop_items",
+        "hazop_studies"
+      ],
+      "readsFrom": [
+        "hazop_studies"
+      ],
+      "primaryReadTable": "hazop_studies",
+      "writeTables": [],
+      "delegatesTo": [
+        "listStudies"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/hazop-studies",
+      "file": "api/routes/hazop.ts",
+      "line": 26,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "hazop_studies",
+          "scopeColumns": [],
+          "viaFunction": "createStudy",
+          "inFile": "api/services/engineering/hazopService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "hazop_studies"
+      ],
+      "delegatesTo": [
+        "createStudy"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -17584,6 +18904,68 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/performance-guarantees",
+      "file": "api/routes/closeout.ts",
+      "line": 24,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "performance_guarantees"
+      ],
+      "readsFrom": [
+        "performance_guarantees"
+      ],
+      "primaryReadTable": "performance_guarantees",
+      "writeTables": [],
+      "delegatesTo": [
+        "listGuarantees"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/performance-guarantees",
+      "file": "api/routes/closeout.ts",
+      "line": 27,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "performance_guarantees",
+          "scopeColumns": [],
+          "viaFunction": "createGuarantee",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "performance_guarantees"
+      ],
+      "delegatesTo": [
+        "createGuarantee"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/procurement-risk",
       "file": "api/routes/procurementRisk.ts",
       "line": 19,
@@ -17801,7 +19183,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 193,
+      "line": 241,
       "pathParams": [
         "projectId"
       ],
@@ -17823,7 +19205,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 197,
+      "line": 245,
       "pathParams": [
         "projectId"
       ],
@@ -17845,7 +19227,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/incidents",
       "file": "api/routes/safety.ts",
-      "line": 72,
+      "line": 79,
       "pathParams": [
         "projectId"
       ],
@@ -17873,7 +19255,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/incidents",
       "file": "api/routes/safety.ts",
-      "line": 78,
+      "line": 85,
       "pathParams": [
         "projectId"
       ],
@@ -17907,7 +19289,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/intelligence",
       "file": "api/routes/safety.ts",
-      "line": 101,
+      "line": 108,
       "pathParams": [
         "projectId"
       ],
@@ -17937,9 +19319,72 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/jhas",
+      "file": "api/routes/safety.ts",
+      "line": 119,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "jhas",
+        "users"
+      ],
+      "readsFrom": [
+        "jhas"
+      ],
+      "primaryReadTable": "jhas",
+      "writeTables": [],
+      "delegatesTo": [
+        "listJhas"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/jhas",
+      "file": "api/routes/safety.ts",
+      "line": 122,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "jhas",
+          "scopeColumns": [],
+          "viaFunction": "createJha",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "jhas"
+      ],
+      "delegatesTo": [
+        "createJha"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/observations",
       "file": "api/routes/safety.ts",
-      "line": 43,
+      "line": 50,
       "pathParams": [
         "projectId"
       ],
@@ -17967,7 +19412,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/safety/observations",
       "file": "api/routes/safety.ts",
-      "line": 49,
+      "line": 56,
       "pathParams": [
         "projectId"
       ],
@@ -17999,9 +19444,144 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/permits",
+      "file": "api/routes/safety.ts",
+      "line": 134,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "jhas",
+        "users",
+        "work_permits"
+      ],
+      "readsFrom": [
+        "work_permits"
+      ],
+      "primaryReadTable": "work_permits",
+      "writeTables": [],
+      "delegatesTo": [
+        "listPermits"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/permits",
+      "file": "api/routes/safety.ts",
+      "line": 137,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "work_permits",
+          "scopeColumns": [
+            "project_id"
+          ],
+          "viaFunction": "requestPermit",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [
+        "jhas",
+        "projects",
+        "work_permits"
+      ],
+      "readsFrom": [
+        "projects",
+        "jhas"
+      ],
+      "primaryReadTable": "projects",
+      "writeTables": [
+        "work_permits"
+      ],
+      "delegatesTo": [
+        "requestPermit"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/safety/toolbox-talks",
+      "file": "api/routes/safety.ts",
+      "line": 149,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "toolbox_talks"
+      ],
+      "readsFrom": [
+        "toolbox_talks"
+      ],
+      "primaryReadTable": "toolbox_talks",
+      "writeTables": [],
+      "delegatesTo": [
+        "listTalks"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/safety/toolbox-talks",
+      "file": "api/routes/safety.ts",
+      "line": 152,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "toolbox_talks",
+          "scopeColumns": [],
+          "viaFunction": "recordTalk",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "toolbox_talks"
+      ],
+      "delegatesTo": [
+        "recordTalk"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/projects/:projectId/safety/trir",
       "file": "api/routes/safety.ts",
-      "line": 214,
+      "line": 262,
       "pathParams": [
         "projectId"
       ],
@@ -18148,6 +19728,68 @@
       "writeTables": [],
       "delegatesTo": [
         "listImportJobs"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/projects/:projectId/securities",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 24,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "project_securities"
+      ],
+      "readsFrom": [
+        "project_securities"
+      ],
+      "primaryReadTable": "project_securities",
+      "writeTables": [],
+      "delegatesTo": [
+        "listSecurities"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/securities",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 27,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "project_securities",
+          "scopeColumns": [],
+          "viaFunction": "createSecurity",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "project_securities"
+      ],
+      "delegatesTo": [
+        "createSecurity"
       ],
       "resolvedVia": "SERVICE"
     },
@@ -18308,7 +19950,7 @@
       "method": "GET",
       "path": "/api/v1/projects/:projectId/subcontracts",
       "file": "api/routes/subcontracts.ts",
-      "line": 167,
+      "line": 200,
       "pathParams": [
         "projectId"
       ],
@@ -18338,7 +19980,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:projectId/subcontracts",
       "file": "api/routes/subcontracts.ts",
-      "line": 155,
+      "line": 182,
       "pathParams": [
         "projectId"
       ],
@@ -18703,9 +20345,71 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/projects/:projectId/warranties",
+      "file": "api/routes/closeout.ts",
+      "line": 42,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "warranties"
+      ],
+      "readsFrom": [
+        "warranties"
+      ],
+      "primaryReadTable": "warranties",
+      "writeTables": [],
+      "delegatesTo": [
+        "listWarranties"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/projects/:projectId/warranties",
+      "file": "api/routes/closeout.ts",
+      "line": 45,
+      "pathParams": [
+        "projectId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "warranties",
+          "scopeColumns": [],
+          "viaFunction": "createWarranty",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "warranties"
+      ],
+      "delegatesTo": [
+        "createWarranty"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/proposals",
       "file": "api/routes/proposals.ts",
-      "line": 65,
+      "line": 85,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -18732,7 +20436,7 @@
       "method": "POST",
       "path": "/api/v1/proposals",
       "file": "api/routes/proposals.ts",
-      "line": 55,
+      "line": 75,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -18768,7 +20472,7 @@
       "method": "GET",
       "path": "/api/v1/proposals/:id",
       "file": "api/routes/proposals.ts",
-      "line": 78,
+      "line": 98,
       "pathParams": [
         "id"
       ],
@@ -18797,7 +20501,7 @@
       "method": "PATCH",
       "path": "/api/v1/proposals/:id",
       "file": "api/routes/proposals.ts",
-      "line": 87,
+      "line": 107,
       "pathParams": [
         "id"
       ],
@@ -18827,9 +20531,13 @@
           "inFile": "api/services/proposals/proposalService.ts"
         }
       ],
-      "reads": [],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "reads": [
+        "proposals"
+      ],
+      "readsFrom": [
+        "proposals"
+      ],
+      "primaryReadTable": "proposals",
       "writeTables": [
         "proposals"
       ],
@@ -18839,10 +20547,89 @@
       "resolvedVia": "SERVICE"
     },
     {
-      "method": "GET",
-      "path": "/api/v1/proposals/:id/items",
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/award",
       "file": "api/routes/proposals.ts",
-      "line": 136,
+      "line": 122,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "projects",
+          "scopeColumns": [],
+          "viaFunction": "awardProposal",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "budgets",
+          "scopeColumns": [],
+          "viaFunction": "awardProposal",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "budget_items",
+          "scopeColumns": [],
+          "viaFunction": "awardProposal",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "budget_items",
+          "scopeColumns": [],
+          "viaFunction": "awardProposal",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "awardProposal",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [
+        "estimate",
+        "estimate_lines",
+        "estimates",
+        "projects",
+        "proposals",
+        "the"
+      ],
+      "readsFrom": [
+        "projects",
+        "estimates",
+        "proposals",
+        "the",
+        "estimate",
+        "estimate_lines"
+      ],
+      "primaryReadTable": "projects",
+      "writeTables": [
+        "budget_items",
+        "budgets",
+        "projects",
+        "proposals"
+      ],
+      "delegatesTo": [
+        "awardProposal"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/proposals/:id/bid",
+      "file": "api/routes/proposals.ts",
+      "line": 148,
       "pathParams": [
         "id"
       ],
@@ -18854,13 +20641,100 @@
       "mounted": true,
       "writes": [],
       "reads": [
-        "proposal_items"
+        "estimates",
+        "projects",
+        "proposal_log",
+        "proposal_offers",
+        "proposals",
+        "users"
       ],
       "readsFrom": [
-        "proposal_items"
+        "proposals",
+        "proposal_log",
+        "proposal_offers"
+      ],
+      "primaryReadTable": "proposals",
+      "writeTables": [],
+      "delegatesTo": [
+        "getBid"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/proposals/:id/bid",
+      "file": "api/routes/proposals.ts",
+      "line": 151,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "updateBid",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [
+        "estimates"
+      ],
+      "readsFrom": [
+        "estimates"
+      ],
+      "primaryReadTable": "estimates",
+      "writeTables": [
+        "proposals"
+      ],
+      "delegatesTo": [
+        "updateBid"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/proposals/:id/items",
+      "file": "api/routes/proposals.ts",
+      "line": 174,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "listProposalItems",
+          "inFile": "api/services/proposals/proposalService.ts"
+        }
+      ],
+      "reads": [
+        "proposal_items",
+        "proposals"
+      ],
+      "readsFrom": [
+        "proposal_items",
+        "proposals"
       ],
       "primaryReadTable": "proposal_items",
-      "writeTables": [],
+      "writeTables": [
+        "proposals"
+      ],
       "delegatesTo": [
         "listProposalItems"
       ],
@@ -18870,7 +20744,7 @@
       "method": "POST",
       "path": "/api/v1/proposals/:id/items",
       "file": "api/routes/proposals.ts",
-      "line": 144,
+      "line": 182,
       "pathParams": [
         "id"
       ],
@@ -18889,15 +20763,6 @@
           ],
           "viaFunction": "addProposalItem",
           "inFile": "api/services/proposals/proposalService.ts"
-        },
-        {
-          "op": "UPDATE",
-          "table": "proposals",
-          "scopeColumns": [
-            "tenant_id"
-          ],
-          "viaFunction": "addProposalItem",
-          "inFile": "api/services/proposals/proposalService.ts"
         }
       ],
       "reads": [
@@ -18906,8 +20771,7 @@
       "readsFrom": [],
       "primaryReadTable": null,
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
       ],
       "delegatesTo": [
         "addProposalItem"
@@ -18918,7 +20782,7 @@
       "method": "DELETE",
       "path": "/api/v1/proposals/:id/items/:itemId",
       "file": "api/routes/proposals.ts",
-      "line": 163,
+      "line": 201,
       "pathParams": [
         "id",
         "itemId"
@@ -18930,15 +20794,6 @@
       "bodyProjectRefs": [],
       "mounted": true,
       "writes": [
-        {
-          "op": "UPDATE",
-          "table": "proposals",
-          "scopeColumns": [
-            "tenant_id"
-          ],
-          "viaFunction": "deleteProposalItem",
-          "inFile": "api/services/proposals/proposalService.ts"
-        },
         {
           "op": "DELETE",
           "table": "proposal_items",
@@ -18957,8 +20812,7 @@
       ],
       "primaryReadTable": "proposal_items",
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
       ],
       "delegatesTo": [
         "deleteProposalItem"
@@ -18969,7 +20823,7 @@
       "method": "PATCH",
       "path": "/api/v1/proposals/:id/items/:itemId",
       "file": "api/routes/proposals.ts",
-      "line": 154,
+      "line": 192,
       "pathParams": [
         "id",
         "itemId"
@@ -18989,25 +20843,13 @@
           ],
           "viaFunction": "updateProposalItem",
           "inFile": "api/services/proposals/proposalService.ts"
-        },
-        {
-          "op": "UPDATE",
-          "table": "proposals",
-          "scopeColumns": [
-            "tenant_id"
-          ],
-          "viaFunction": "updateProposalItem",
-          "inFile": "api/services/proposals/proposalService.ts"
         }
       ],
-      "reads": [
-        "proposal_items"
-      ],
+      "reads": [],
       "readsFrom": [],
       "primaryReadTable": null,
       "writeTables": [
-        "proposal_items",
-        "proposals"
+        "proposal_items"
       ],
       "delegatesTo": [
         "updateProposalItem"
@@ -19016,9 +20858,80 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/proposals/:id/log",
+      "file": "api/routes/proposals.ts",
+      "line": 157,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "proposal_log",
+          "scopeColumns": [],
+          "viaFunction": "addLogEntry",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "proposal_log"
+      ],
+      "delegatesTo": [
+        "addLogEntry"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/log/:entryId/answer",
+      "file": "api/routes/proposals.ts",
+      "line": 160,
+      "pathParams": [
+        "id",
+        "entryId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposal_log",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "answerLogEntry",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "proposal_log"
+      ],
+      "delegatesTo": [
+        "answerLogEntry"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/proposals/:id/lost",
       "file": "api/routes/proposals.ts",
-      "line": 116,
+      "line": 128,
       "pathParams": [
         "id"
       ],
@@ -19042,7 +20955,7 @@
       "method": "POST",
       "path": "/api/v1/proposals/:id/no-bid",
       "file": "api/routes/proposals.ts",
-      "line": 125,
+      "line": 137,
       "pathParams": [
         "id"
       ],
@@ -19064,9 +20977,59 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/proposals/:id/submit",
+      "path": "/api/v1/proposals/:id/notice-to-proceed",
       "file": "api/routes/proposals.ts",
-      "line": 98,
+      "line": 125,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "noticeToProceed",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "projects",
+          "scopeColumns": [],
+          "viaFunction": "noticeToProceed",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [
+        "here.",
+        "project_securities",
+        "projects"
+      ],
+      "readsFrom": [
+        "projects",
+        "here.",
+        "project_securities"
+      ],
+      "primaryReadTable": "projects",
+      "writeTables": [
+        "projects",
+        "proposals"
+      ],
+      "delegatesTo": [
+        "noticeToProceed"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/offers",
+      "file": "api/routes/proposals.ts",
+      "line": 169,
       "pathParams": [
         "id"
       ],
@@ -19079,28 +21042,39 @@
       "writes": [
         {
           "op": "INSERT",
-          "table": "pga_evolution_proposals",
+          "table": "bid_offers",
           "scopeColumns": [],
-          "viaFunction": "submitProposal",
-          "inFile": "api/services/postGA/platformEvolutionCouncil.ts"
+          "viaFunction": "addOffer",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "INSERT",
+          "table": "bid_offers",
+          "scopeColumns": [],
+          "viaFunction": "addOffer",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
         }
       ],
-      "reads": [],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "reads": [
+        "bid_offers"
+      ],
+      "readsFrom": [
+        "bid_offers"
+      ],
+      "primaryReadTable": "bid_offers",
       "writeTables": [
-        "pga_evolution_proposals"
+        "bid_offers"
       ],
       "delegatesTo": [
-        "submitProposal"
+        "addOffer"
       ],
       "resolvedVia": "SERVICE"
     },
     {
       "method": "POST",
-      "path": "/api/v1/proposals/:id/won",
+      "path": "/api/v1/proposals/:id/request-review",
       "file": "api/routes/proposals.ts",
-      "line": 107,
+      "line": 163,
       "pathParams": [
         "id"
       ],
@@ -19110,21 +21084,143 @@
       ],
       "bodyProjectRefs": [],
       "mounted": true,
-      "writes": [],
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "requestReview",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
       "reads": [],
       "readsFrom": [],
       "primaryReadTable": null,
-      "writeTables": [],
-      "delegatesTo": [
-        "markWon"
+      "writeTables": [
+        "proposals"
       ],
-      "resolvedVia": "UNRESOLVED"
+      "delegatesTo": [
+        "requestReview"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/review",
+      "file": "api/routes/proposals.ts",
+      "line": 166,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "decideReview",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "proposals"
+      ],
+      "delegatesTo": [
+        "decideReview"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/stage",
+      "file": "api/routes/proposals.ts",
+      "line": 154,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "moveStage",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "proposals"
+      ],
+      "delegatesTo": [
+        "moveStage"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/proposals/:id/submit",
+      "file": "api/routes/proposals.ts",
+      "line": 118,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "proposal_offers",
+          "scopeColumns": [],
+          "viaFunction": "submitBid",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "proposals",
+          "scopeColumns": [],
+          "viaFunction": "submitBid",
+          "inFile": "api/services/proposals/bidLifecycleService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "proposal_offers",
+        "proposals"
+      ],
+      "delegatesTo": [
+        "submitBid"
+      ],
+      "resolvedVia": "SERVICE"
     },
     {
       "method": "GET",
       "path": "/api/v1/proposals/summary",
       "file": "api/routes/proposals.ts",
-      "line": 45,
+      "line": 65,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -19451,7 +21547,7 @@
       "method": "GET",
       "path": "/api/v1/purchase-orders",
       "file": "api/routes/procurement.ts",
-      "line": 163,
+      "line": 182,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -19478,7 +21574,7 @@
       "method": "POST",
       "path": "/api/v1/purchase-orders",
       "file": "api/routes/procurement.ts",
-      "line": 232,
+      "line": 251,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -19490,23 +21586,35 @@
         {
           "op": "INSERT",
           "table": "purchase_orders",
-          "scopeColumns": []
+          "scopeColumns": [],
+          "viaFunction": "createPurchaseOrder",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
         }
       ],
-      "reads": [],
-      "readsFrom": [],
-      "primaryReadTable": null,
+      "reads": [
+        "contracts",
+        "projects",
+        "purchase_orders"
+      ],
+      "readsFrom": [
+        "projects",
+        "contracts",
+        "purchase_orders"
+      ],
+      "primaryReadTable": "projects",
       "writeTables": [
         "purchase_orders"
       ],
-      "delegatesTo": [],
-      "resolvedVia": "HANDLER_SQL"
+      "delegatesTo": [
+        "createPurchaseOrder"
+      ],
+      "resolvedVia": "SERVICE"
     },
     {
       "method": "GET",
       "path": "/api/v1/purchase-orders/:id",
       "file": "api/routes/procurement.ts",
-      "line": 212,
+      "line": 231,
       "pathParams": [
         "id"
       ],
@@ -19536,7 +21644,50 @@
       "method": "PATCH",
       "path": "/api/v1/purchase-orders/:id",
       "file": "api/routes/procurement.ts",
-      "line": 248,
+      "line": 254,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "purchase_orders",
+          "scopeColumns": [],
+          "viaFunction": "updatePurchaseOrder",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
+        }
+      ],
+      "reads": [
+        "po_milestones",
+        "projects",
+        "purchase_orders",
+        "the"
+      ],
+      "readsFrom": [
+        "purchase_orders",
+        "the",
+        "po_milestones"
+      ],
+      "primaryReadTable": "purchase_orders",
+      "writeTables": [
+        "purchase_orders"
+      ],
+      "delegatesTo": [
+        "updatePurchaseOrder"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/approve",
+      "file": "api/routes/procurement.ts",
+      "line": 257,
       "pathParams": [
         "id"
       ],
@@ -19566,9 +21717,9 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/purchase-orders/:id/approve",
+      "path": "/api/v1/purchase-orders/:id/cancel",
       "file": "api/routes/procurement.ts",
-      "line": 270,
+      "line": 280,
       "pathParams": [
         "id"
       ],
@@ -19584,7 +21735,9 @@
           "table": "purchase_orders",
           "scopeColumns": [
             "tenant_id"
-          ]
+          ],
+          "viaFunction": "cancelPurchaseOrder",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
         }
       ],
       "reads": [],
@@ -19593,8 +21746,171 @@
       "writeTables": [
         "purchase_orders"
       ],
-      "delegatesTo": [],
-      "resolvedVia": "HANDLER_SQL"
+      "delegatesTo": [
+        "cancelPurchaseOrder"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/issue",
+      "file": "api/routes/procurement.ts",
+      "line": 277,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "purchase_orders",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "issuePurchaseOrder",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "purchase_orders"
+      ],
+      "delegatesTo": [
+        "issuePurchaseOrder"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/:id/milestones",
+      "file": "api/routes/procurement.ts",
+      "line": 283,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "po_milestones"
+      ],
+      "readsFrom": [
+        "po_milestones"
+      ],
+      "primaryReadTable": "po_milestones",
+      "writeTables": [],
+      "delegatesTo": [
+        "listMilestones"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/milestones",
+      "file": "api/routes/procurement.ts",
+      "line": 286,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "po_milestones",
+          "scopeColumns": [],
+          "viaFunction": "trackMilestones",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "purchase_orders",
+          "scopeColumns": [],
+          "viaFunction": "trackMilestones",
+          "inFile": "api/services/procurement/purchaseOrderService.ts"
+        }
+      ],
+      "reads": [
+        "po_milestones",
+        "purchase_orders"
+      ],
+      "readsFrom": [
+        "purchase_orders",
+        "po_milestones"
+      ],
+      "primaryReadTable": "purchase_orders",
+      "writeTables": [
+        "po_milestones",
+        "purchase_orders"
+      ],
+      "delegatesTo": [
+        "trackMilestones"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/purchase-orders/:id/milestones/:kind",
+      "file": "api/routes/procurement.ts",
+      "line": 289,
+      "pathParams": [
+        "id",
+        "kind"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [
+        "updateMilestone"
+      ],
+      "resolvedVia": "UNRESOLVED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/:id/waive-factory-test",
+      "file": "api/routes/procurement.ts",
+      "line": 292,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [],
+      "delegatesTo": [
+        "waiveFactoryTest"
+      ],
+      "resolvedVia": "UNRESOLVED"
     },
     {
       "method": "GET",
@@ -19827,7 +22143,7 @@
       "method": "GET",
       "path": "/api/v1/rfis",
       "file": "api/routes/procurement.ts",
-      "line": 297,
+      "line": 302,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -19853,7 +22169,7 @@
       "method": "POST",
       "path": "/api/v1/rfis",
       "file": "api/routes/procurement.ts",
-      "line": 341,
+      "line": 346,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -19926,7 +22242,7 @@
       "method": "POST",
       "path": "/api/v1/rfis/:id/respond",
       "file": "api/routes/procurement.ts",
-      "line": 369,
+      "line": 374,
       "pathParams": [
         "id"
       ],
@@ -20450,7 +22766,7 @@
       "method": "GET",
       "path": "/api/v1/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 204,
+      "line": 252,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -20470,7 +22786,7 @@
       "method": "POST",
       "path": "/api/v1/safety/exposure-hours",
       "file": "api/routes/safety.ts",
-      "line": 208,
+      "line": 256,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -20490,7 +22806,7 @@
       "method": "PATCH",
       "path": "/api/v1/safety/incidents/:id",
       "file": "api/routes/safety.ts",
-      "line": 88,
+      "line": 95,
       "pathParams": [
         "id"
       ],
@@ -20526,7 +22842,7 @@
       "method": "PATCH",
       "path": "/api/v1/safety/incidents/:id/recordable",
       "file": "api/routes/safety.ts",
-      "line": 128,
+      "line": 176,
       "pathParams": [
         "id"
       ],
@@ -20559,10 +22875,124 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/safety/jhas/:id/approve",
+      "file": "api/routes/safety.ts",
+      "line": 131,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "jhas",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "approveJha",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "jhas"
+      ],
+      "delegatesTo": [
+        "approveJha"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/jhas/:id/steps",
+      "file": "api/routes/safety.ts",
+      "line": 125,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "jhas",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "addJhaStep",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "jhas"
+      ],
+      "delegatesTo": [
+        "addJhaStep"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/safety/jhas/:id/steps/:stepId",
+      "file": "api/routes/safety.ts",
+      "line": 128,
+      "pathParams": [
+        "id",
+        "stepId"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "audit_log",
+          "scopeColumns": [],
+          "viaFunction": "removeJhaStep",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [
+        "jhas",
+        "jsonb_array_elements",
+        "old"
+      ],
+      "readsFrom": [
+        "old",
+        "jsonb_array_elements"
+      ],
+      "primaryReadTable": "old",
+      "writeTables": [
+        "audit_log"
+      ],
+      "delegatesTo": [
+        "removeJhaStep"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "PATCH",
       "path": "/api/v1/safety/observations/:id",
       "file": "api/routes/safety.ts",
-      "line": 59,
+      "line": 66,
       "pathParams": [
         "id"
       ],
@@ -20595,10 +23025,167 @@
       "resolvedVia": "SERVICE"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/close",
+      "file": "api/routes/safety.ts",
+      "line": 146,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "work_permits",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "closePermit",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "work_permits"
+      ],
+      "delegatesTo": [
+        "closePermit"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/issue",
+      "file": "api/routes/safety.ts",
+      "line": 140,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "work_permits",
+          "scopeColumns": [],
+          "viaFunction": "decidePermit",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [
+        "jhas",
+        "work_permits"
+      ],
+      "readsFrom": [
+        "work_permits",
+        "jhas"
+      ],
+      "primaryReadTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "delegatesTo": [
+        "decidePermit"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/safety/permits/:id/reject",
+      "file": "api/routes/safety.ts",
+      "line": 143,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "work_permits",
+          "scopeColumns": [],
+          "viaFunction": "decidePermit",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [
+        "jhas",
+        "work_permits"
+      ],
+      "readsFrom": [
+        "work_permits",
+        "jhas"
+      ],
+      "primaryReadTable": "work_permits",
+      "writeTables": [
+        "work_permits"
+      ],
+      "delegatesTo": [
+        "decidePermit"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/safety/toolbox-talks/:id",
+      "file": "api/routes/safety.ts",
+      "line": 155,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "DELETE",
+          "table": "toolbox_talks",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "removeTalk",
+          "inFile": "api/services/safety/workControlService.ts"
+        }
+      ],
+      "reads": [
+        "gone",
+        "toolbox_talks"
+      ],
+      "readsFrom": [
+        "gone"
+      ],
+      "primaryReadTable": "gone",
+      "writeTables": [
+        "toolbox_talks"
+      ],
+      "delegatesTo": [
+        "removeTalk"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/safety/trir",
       "file": "api/routes/safety.ts",
-      "line": 238,
+      "line": 286,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -20626,7 +23213,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/approve",
       "file": "api/routes/subcontracts.ts",
-      "line": 226,
+      "line": 260,
       "pathParams": [
         "id"
       ],
@@ -20662,7 +23249,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/reject",
       "file": "api/routes/subcontracts.ts",
-      "line": 236,
+      "line": 270,
       "pathParams": [
         "id"
       ],
@@ -20698,7 +23285,7 @@
       "method": "POST",
       "path": "/api/v1/sc-invoices/:id/submit",
       "file": "api/routes/subcontracts.ts",
-      "line": 217,
+      "line": 251,
       "pathParams": [
         "id"
       ],
@@ -21523,6 +24110,42 @@
       "resolvedVia": "HANDLER_SQL"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/securities/:id/release",
+      "file": "api/routes/contractAdmin.ts",
+      "line": 30,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "project_securities",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "releaseSecurity",
+          "inFile": "api/services/contracts/contractAdminService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "project_securities"
+      ],
+      "delegatesTo": [
+        "releaseSecurity"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/sensors/:id",
       "file": "api/routes/iot.ts",
@@ -21878,7 +24501,7 @@
       "method": "GET",
       "path": "/api/v1/subcontracts/:id",
       "file": "api/routes/subcontracts.ts",
-      "line": 175,
+      "line": 208,
       "pathParams": [
         "id"
       ],
@@ -21908,7 +24531,7 @@
       "method": "GET",
       "path": "/api/v1/subcontracts/:id/invoices",
       "file": "api/routes/subcontracts.ts",
-      "line": 209,
+      "line": 243,
       "pathParams": [
         "id"
       ],
@@ -21936,7 +24559,7 @@
       "method": "POST",
       "path": "/api/v1/subcontracts/:id/invoices",
       "file": "api/routes/subcontracts.ts",
-      "line": 197,
+      "line": 231,
       "pathParams": [
         "id"
       ],
@@ -21975,7 +24598,7 @@
       "method": "PATCH",
       "path": "/api/v1/subcontracts/:id/status",
       "file": "api/routes/subcontracts.ts",
-      "line": 184,
+      "line": 217,
       "pathParams": [
         "id"
       ],
@@ -22011,7 +24634,7 @@
       "method": "GET",
       "path": "/api/v1/submittals",
       "file": "api/routes/procurement.ts",
-      "line": 390,
+      "line": 395,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -22037,7 +24660,7 @@
       "method": "POST",
       "path": "/api/v1/submittals",
       "file": "api/routes/procurement.ts",
-      "line": 427,
+      "line": 432,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -22079,7 +24702,7 @@
       "method": "PATCH",
       "path": "/api/v1/submittals/:id",
       "file": "api/routes/procurement.ts",
-      "line": 455,
+      "line": 460,
       "pathParams": [
         "id"
       ],
@@ -22139,7 +24762,7 @@
       "method": "POST",
       "path": "/api/v1/submittals/:id/review",
       "file": "api/routes/procurement.ts",
-      "line": 489,
+      "line": 494,
       "pathParams": [
         "id"
       ],
@@ -24325,7 +26948,7 @@
       "method": "GET",
       "path": "/api/v1/vendors",
       "file": "api/routes/procurement.ts",
-      "line": 43,
+      "line": 51,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -24350,7 +26973,7 @@
       "method": "POST",
       "path": "/api/v1/vendors",
       "file": "api/routes/procurement.ts",
-      "line": 95,
+      "line": 103,
       "pathParams": [],
       "guards": [
         "requireAuth",
@@ -24378,7 +27001,7 @@
       "method": "GET",
       "path": "/api/v1/vendors/:id",
       "file": "api/routes/procurement.ts",
-      "line": 77,
+      "line": 85,
       "pathParams": [
         "id"
       ],
@@ -24406,7 +27029,7 @@
       "method": "PATCH",
       "path": "/api/v1/vendors/:id",
       "file": "api/routes/procurement.ts",
-      "line": 109,
+      "line": 114,
       "pathParams": [
         "id"
       ],
@@ -24438,7 +27061,7 @@
       "method": "POST",
       "path": "/api/v1/vendors/:id/approve",
       "file": "api/routes/procurement.ts",
-      "line": 140,
+      "line": 145,
       "pathParams": [
         "id"
       ],
@@ -24465,6 +27088,156 @@
       ],
       "delegatesTo": [],
       "resolvedVia": "HANDLER_SQL"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/vendors/:id/prequalifications",
+      "file": "api/routes/procurement.ts",
+      "line": 163,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [],
+      "reads": [
+        "users",
+        "vendor_prequalifications"
+      ],
+      "readsFrom": [
+        "vendor_prequalifications"
+      ],
+      "primaryReadTable": "vendor_prequalifications",
+      "writeTables": [],
+      "delegatesTo": [
+        "listPrequalifications"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/vendors/:id/prequalifications",
+      "file": "api/routes/procurement.ts",
+      "line": 166,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "INSERT",
+          "table": "vendor_prequalifications",
+          "scopeColumns": [],
+          "viaFunction": "addPrequalification",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [
+        "vendors"
+      ],
+      "readsFrom": [
+        "vendors"
+      ],
+      "primaryReadTable": "vendors",
+      "writeTables": [
+        "vendor_prequalifications"
+      ],
+      "delegatesTo": [
+        "addPrequalification"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/vendors/prequalifications/:id/decide",
+      "file": "api/routes/procurement.ts",
+      "line": 169,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "UPDATE",
+          "table": "vendor_prequalifications",
+          "scopeColumns": [],
+          "viaFunction": "decidePrequalification",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        },
+        {
+          "op": "UPDATE",
+          "table": "vendors",
+          "scopeColumns": [],
+          "viaFunction": "decidePrequalification",
+          "inFile": "api/services/procurement/bidEvaluationService.ts"
+        }
+      ],
+      "reads": [],
+      "readsFrom": [],
+      "primaryReadTable": null,
+      "writeTables": [
+        "vendor_prequalifications",
+        "vendors"
+      ],
+      "delegatesTo": [
+        "decidePrequalification"
+      ],
+      "resolvedVia": "SERVICE"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/warranties/:id",
+      "file": "api/routes/closeout.ts",
+      "line": 54,
+      "pathParams": [
+        "id"
+      ],
+      "guards": [
+        "requireAuth",
+        "requireTenant"
+      ],
+      "bodyProjectRefs": [],
+      "mounted": true,
+      "writes": [
+        {
+          "op": "DELETE",
+          "table": "warranties",
+          "scopeColumns": [
+            "tenant_id"
+          ],
+          "viaFunction": "removeWarranty",
+          "inFile": "api/services/closeout/closeoutService.ts"
+        }
+      ],
+      "reads": [
+        "gone",
+        "warranties"
+      ],
+      "readsFrom": [
+        "gone"
+      ],
+      "primaryReadTable": "gone",
+      "writeTables": [
+        "warranties"
+      ],
+      "delegatesTo": [
+        "removeWarranty"
+      ],
+      "resolvedVia": "SERVICE"
     },
     {
       "method": "GET",

@@ -26,7 +26,7 @@ describe('WORKFLOWS config integrity', () => {
   })
 
   it("engineering flow intentionally excludes 'hub' and 'fixlibrary' — they're persistent reference tools, not sequential stages", () => {
-    // navigation.ts's engineering section has 9 items; this flow has 7. That gap
+    // navigation.ts's engineering section has 10 items; this flow has 8. That gap
     // is deliberate (see the comment in workflows.ts), not drift. If this test
     // starts failing because someone added 'hub'/'fixlibrary' to the flow, that
     // must be a conscious product decision — update this test AND the comment

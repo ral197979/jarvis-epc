@@ -134,6 +134,12 @@ export const HIGH_SENSITIVITY_MUTATIONS: readonly SensitiveMutation[] = [
     previousGuard: "['owner','admin'] on the JWT role",
     note: 'Sets the project agent autonomy mode (auto | review_all | frozen) — how much an agent may do without human review. That is AI governance, which ADR-014 Phase 2A §22 already assigns to ai.govern. Holders {owner, admin} are exactly the legacy set, so this is holder-neutral and fixes the stale-token read.' },
 
+  // ── contract administration ──────────────────────────────────────────────
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/projects/:projectId/securities', domain: 'commercial', capability: 'cost.write' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/projects/:projectId/claims', domain: 'commercial', capability: 'cost.write' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'POST', path: '/claims/:id/submit', domain: 'commercial', capability: 'cost.write' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'PUT', path: '/projects/:projectId/delay-damages', domain: 'commercial', capability: 'cost.write' },
+
   // ── crm ───────────────────────────────────────────────────────────────────
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals', domain: 'crm', capability: 'crm.write' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'PATCH', path: '/proposals/:id', domain: 'crm', capability: 'crm.write' },
@@ -141,7 +147,15 @@ export const HIGH_SENSITIVITY_MUTATIONS: readonly SensitiveMutation[] = [
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'PATCH', path: '/proposals/:id/items/:itemId', domain: 'crm', capability: 'crm.write' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'DELETE', path: '/proposals/:id/items/:itemId', domain: 'crm', capability: 'crm.write' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/submit', domain: 'crm', capability: 'crm.write',
-    note: 'The exact shape D1 gives pay-application submission: submitting asks for a decision, it does not make one. The three decisions — won, lost, no-bid — keep crm.approve. submitProposal only moves a draft.' },
+    note: 'The exact shape D1 gives pay-application submission: submitting asks for a decision, it does not make one. The three decisions — award, lost, no-bid — keep crm.approve, and a bid cannot be submitted until its internal review is approved.' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'PATCH', path: '/proposals/:id/bid', domain: 'crm', capability: 'crm.write',
+    note: 'Estimate, margin, contingency, risks and bid bond. Changing a reviewed figure clears the review in the same transaction.' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/stage', domain: 'crm', capability: 'crm.write' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/log', domain: 'crm', capability: 'crm.write' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/log/:entryId/answer', domain: 'crm', capability: 'crm.write' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/request-review', domain: 'crm', capability: 'crm.write' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'POST', path: '/proposals/:id/offers', domain: 'crm', capability: 'crm.write',
+    note: 'A new price round. It clears the internal review, so it cannot be awarded until crm.approve has accepted it.' },
 
   // ── audit ─────────────────────────────────────────────────────────────────
   { file: 'auditVerification.ts', router: 'auditVerificationRouter', method: 'POST', path: '/snapshot', domain: 'audit', capability: 'audit.view',

@@ -17,6 +17,7 @@
  * only fetch facts + approvals and persist decisions. No LLM is involved.
  */
 import { tenantQuery } from '../../db/pool'
+import { OPEN_HAZOP_SQL } from '../engineering/hazopService'
 
 // ─── Lifecycle phases (mirror the project_phase enum, in order) ───────────────
 
@@ -42,6 +43,7 @@ export interface LifecycleFacts {
   failedInspections:   number
   openNcrs:            number
   openPunch:           number
+  openHazopActions:    number
 }
 
 export interface Requirement { key: string; label: string; satisfied: boolean; detail: string }
@@ -67,6 +69,7 @@ const GATE_DEFS: Partial<Record<Phase, GateDef>> = {
     key: 'procurement', name: 'Issued For Construction (IFC)',
     requirements: (f) => [
       { key: 'crit_rfi', label: 'No open critical RFIs', satisfied: f.openCriticalRfis === 0, detail: `${f.openCriticalRfis} open critical RFI(s)` },
+      { key: 'hazop', label: 'No open HAZOP recommendations', satisfied: f.openHazopActions === 0, detail: `${f.openHazopActions} open recommendation(s)` },
       { key: 'submittals', label: 'No submittals awaiting review', satisfied: f.openSubmittals === 0, detail: `${f.openSubmittals} submittal(s) in review` },
     ],
   },
@@ -204,7 +207,7 @@ async function gatherFacts(tenantId: string, projectId: string): Promise<Lifecyc
     return n((r.rows[0] as { c?: unknown })?.c)
   }
   const [
-    openRfis, openCriticalRfis, openSubmittals, pendingChangeOrders, failedInspections, openNcrs, openPunch, projectRow,
+    openRfis, openCriticalRfis, openSubmittals, pendingChangeOrders, failedInspections, openNcrs, openPunch, projectRow, openHazopActions,
   ] = await Promise.all([
     count(`SELECT count(*) c FROM rfis WHERE tenant_id=$1 AND project_id=$2 AND status IN ('open','pending')`),
     count(`SELECT count(*) c FROM rfis WHERE tenant_id=$1 AND project_id=$2 AND status IN ('open','pending') AND priority='critical'`),
@@ -214,10 +217,11 @@ async function gatherFacts(tenantId: string, projectId: string): Promise<Lifecyc
     count(`SELECT count(*) c FROM ncrs WHERE tenant_id=$1 AND project_id=$2 AND status <> 'closed'`),
     count(`SELECT count(*) c FROM punch_items WHERE tenant_id=$1 AND project_id=$2 AND status='open'`),
     tenantQuery(tenantId, `SELECT budget FROM projects WHERE tenant_id=$1 AND id=$2`, [tenantId, projectId]),
+    count(OPEN_HAZOP_SQL),
   ])
   return {
     budget: n((projectRow.rows[0] as { budget?: unknown })?.budget),
-    openRfis, openCriticalRfis, openSubmittals, pendingChangeOrders, failedInspections, openNcrs, openPunch,
+    openRfis, openCriticalRfis, openSubmittals, pendingChangeOrders, failedInspections, openNcrs, openPunch, openHazopActions,
   }
 }
 

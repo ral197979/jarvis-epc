@@ -51,7 +51,9 @@ describe('every enforced transition is guarded at its route', () => {
       // declaration's middleware list, before the handler.
       const decl = new RegExp(`\\.${t.method.toLowerCase()}\\s*\\(\\s*'${esc}'\\s*,([\\s\\S]{0,200}?)(?:async\\s*\\(|\\(req)`) 
       const head = decl.exec(src)?.[1] ?? ''
-      expect(head.includes(`requireCapability('${t.capability}')`),
+      // A conjunction that names the capability demands it just as a single guard does.
+      const all = /requireAllCapabilities\(([^)]*)\)/.exec(head)?.[1] ?? ''
+      expect(head.includes(`requireCapability('${t.capability}')`) || all.includes(`'${t.capability}'`),
         `${t.file} ${t.method} ${t.path} is not guarded by ${t.capability}`).toBe(true)
     },
   )
@@ -224,6 +226,7 @@ describe('transition coverage', () => {
     //   • POST /agent-actions/:id/review — records the human verdict
     //     (confirmed | overridden | reversed) on an action an agent already took;
     //     POST /agent-approvals/:id/approve has required ai.govern since Phase 2A.
-    expect(ENFORCED_TRANSITIONS.length).toBe(88)
+    // EPC lifecycle: +19 new decisions, less `won`, which became `award`.
+    expect(ENFORCED_TRANSITIONS.length).toBe(106)
   })
 })

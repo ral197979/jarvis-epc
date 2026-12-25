@@ -2,28 +2,21 @@
  * Denver Engineering — Subcontract Management View (v10.8.0)
  * ────────────────────────────────────────────────────────────
  * Three tabs:
- *   Bid Packages  — issue, close, award bid solicitations
+ *   Bid Packages  — RFQs, leveling and award (shared with the Sourcing screen)
  *   Subcontracts  — active contracts with invoiced vs contract value
  *   Invoices      — progress billing across all subcontracts
  */
 import React, { useState, useEffect, useCallback } from 'react'
 import { useBizStore, selectProjects } from '../../modules/biz/store'
+import { RfqPanel } from '../sourcing/RfqPanel'
+import { api, errorText } from '../registers/api'
+import { Notice, btn } from '../registers/ui'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type BidPkgStatus = 'draft' | 'issued' | 'closed' | 'awarded' | 'cancelled'
 type ScStatus     = 'active' | 'suspended' | 'complete' | 'terminated'
 type InvStatus    = 'draft' | 'submitted' | 'approved' | 'rejected'
 
-interface BidPackage {
-  id: string; pkgNumber: number; title: string; csiCode: string | null
-  status: BidPkgStatus; budgetAmount: number | null; bidDueDate: string | null
-  createdAt: string; submissionCount?: number
-}
-interface BidSubmission {
-  id: string; vendorId: string; vendorName?: string
-  status: string; bidAmount: number | null; submittedAt: string
-}
 interface Subcontract {
   id: string; scNumber: number; title: string; vendorName?: string
   status: ScStatus; contractValue: number; retentionPct: number
@@ -43,10 +36,6 @@ interface Summary {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const PKG_STATUS_COLOR: Record<BidPkgStatus, string> = {
-  draft:     '#6c757d', issued:  '#0d6efd',
-  closed:    '#f39c12', awarded: '#198754', cancelled: '#adb5bd',
-}
 const SC_STATUS_COLOR: Record<ScStatus, string> = {
   active: '#198754', suspended: '#f39c12', complete: '#0d6efd', terminated: '#dc3545',
 }
@@ -85,193 +74,42 @@ function ProgressBar({ value, max, color = '#0d6efd' }: { value: number; max: nu
 
 // ─── Summary bar ──────────────────────────────────────────────────────────────
 
-function SummaryBar({ s }: { s: Summary }) {
-  const tiles = [
-    { label: 'Active Subcontracts', value: s.totalSubcontracts,            color: '#eee' },
-    { label: 'Contract Value',      value: fmt$(s.totalContractValue),      color: '#3b82f6' },
-    { label: 'Invoiced',            value: fmt$(s.totalInvoiced),           color: '#f39c12' },
-    { label: 'Approved',            value: fmt$(s.totalApproved),           color: '#198754' },
-    { label: 'Open Bid Packages',   value: s.activeBidPackages,             color: '#0d6efd' },
+type Tab = 'bid' | 'subcontracts' | 'invoices'
+
+function SummaryBar({ s, onOpen }: { s: Summary; onOpen: (tab: Tab) => void }) {
+  const tiles: { label: string; value: string | number; color: string; tab: Tab }[] = [
+    { label: 'Active Subcontracts', value: s.totalSubcontracts,            color: '#eee', tab: 'subcontracts' },
+    { label: 'Contract Value',      value: fmt$(s.totalContractValue),      color: '#3b82f6', tab: 'subcontracts' },
+    { label: 'Invoiced',            value: fmt$(s.totalInvoiced),           color: '#f39c12', tab: 'invoices' },
+    { label: 'Approved',            value: fmt$(s.totalApproved),           color: '#198754', tab: 'invoices' },
+    { label: 'Open Bid Packages',   value: s.activeBidPackages,             color: '#0d6efd', tab: 'bid' },
   ]
   return (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
       {tiles.map(t => (
-        <div key={t.label} style={{ background: 'var(--jarvis-surface,#1a1a1a)', border: '1px solid var(--jarvis-border,#333)', borderRadius: 8, padding: '10px 16px', minWidth: 120 }}>
+        <button type="button" key={t.label} onClick={() => onOpen(t.tab)} style={{ textAlign: 'left', font: 'inherit', cursor: 'pointer', background: 'var(--jarvis-surface,#1a1a1a)', border: '1px solid var(--jarvis-border,#333)', borderRadius: 8, padding: '10px 16px', minWidth: 120 }}>
           <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>{t.label}</div>
           <div style={{ fontSize: 18, fontWeight: 700, color: t.color }}>{t.value}</div>
-        </div>
+        </button>
       ))}
-    </div>
-  )
-}
-
-// ─── Bid Packages tab ─────────────────────────────────────────────────────────
-
-function BidPackagesTab({ projectId, tenantId: _tenantId }: { projectId: string; tenantId?: string }) {
-  const [packages, setPackages]   = useState<BidPackage[]>([])
-  const [selected, setSelected]   = useState<BidPackage | null>(null)
-  const [subs, setSubs]           = useState<BidSubmission[]>([])
-  const [showCreate, setShowCreate] = useState(false)
-  const [loading, setLoading]     = useState(false)
-  const [acting, setActing]       = useState(false)
-  const [form, setForm] = useState({ title: '', csiCode: '', budgetAmount: '', bidDueDate: '', scope: '' })
-
-  const load = useCallback(async () => {
-    if (!projectId) return
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/v1/projects/${projectId}/bid-packages`, { credentials: 'include' })
-      if (res.ok) { const j = await res.json(); setPackages(j.bidPackages ?? []) }
-    } finally { setLoading(false) }
-  }, [projectId])
-
-  useEffect(() => { load() }, [load])
-
-  const loadSubs = async (pkg: BidPackage) => {
-    setSelected(pkg)
-    const res = await fetch(`/api/v1/bid-packages/${pkg.id}/submissions`, { credentials: 'include' })
-    if (res.ok) { const j = await res.json(); setSubs(j.submissions ?? []) }
-  }
-
-  const doAction = async (verb: string, id: string) => {
-    setActing(true)
-    try {
-      await fetch(`/api/v1/bid-packages/${id}/${verb}`, { method: 'POST', credentials: 'include' })
-      await load()
-      setSelected(null)
-    } finally { setActing(false) }
-  }
-
-  const create = async () => {
-    if (!form.title.trim()) return
-    setActing(true)
-    try {
-      await fetch(`/api/v1/projects/${projectId}/bid-packages`, {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: form.title, csiCode: form.csiCode || undefined,
-          budgetAmount: form.budgetAmount ? Number(form.budgetAmount) : undefined,
-          bidDueDate: form.bidDueDate || undefined, scope: form.scope || undefined,
-        }),
-      })
-      setShowCreate(false)
-      setForm({ title: '', csiCode: '', budgetAmount: '', bidDueDate: '', scope: '' })
-      await load()
-    } finally { setActing(false) }
-  }
-
-  const inputStyle: React.CSSProperties = { width: '100%', background: '#1a1a1a', border: '1px solid #333', borderRadius: 6, padding: '7px 10px', color: '#eee', fontSize: 13, boxSizing: 'border-box' }
-
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}>
-        <button onClick={() => setShowCreate(true)} style={{ padding: '7px 14px', background: '#3b82f6', border: 'none', borderRadius: 6, color: '#fff', cursor: 'pointer', fontSize: 13 }}>+ Bid Package</button>
-      </div>
-
-      {showCreate && (
-        <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 8, padding: 16, marginBottom: 16 }}>
-          <h4 style={{ margin: '0 0 12px', fontSize: 14 }}>New Bid Package</h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-            {[['Title *', 'title', 'text'], ['CSI Code', 'csiCode', 'text'], ['Budget ($)', 'budgetAmount', 'number'], ['Bid Due Date', 'bidDueDate', 'date']].map(([label, key, type]) => (
-              <div key={key}>
-                <label style={{ display: 'block', fontSize: 11, color: '#888', marginBottom: 3 }}>{label}</label>
-                <input value={form[key as keyof typeof form]} type={type} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} style={inputStyle} />
-              </div>
-            ))}
-          </div>
-          <div style={{ marginBottom: 10 }}>
-            <label style={{ display: 'block', fontSize: 11, color: '#888', marginBottom: 3 }}>Scope</label>
-            <textarea value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value }))} rows={2} style={{ ...inputStyle, resize: 'vertical' }} />
-          </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button onClick={() => setShowCreate(false)} style={{ padding: '6px 12px', background: 'transparent', border: '1px solid #444', borderRadius: 6, color: '#aaa', cursor: 'pointer', fontSize: 13 }}>Cancel</button>
-            <button onClick={create} disabled={acting || !form.title} style={{ padding: '6px 12px', background: '#3b82f6', border: 'none', borderRadius: 6, color: '#fff', cursor: 'pointer', fontSize: 13, opacity: acting ? 0.6 : 1 }}>Create</button>
-          </div>
-        </div>
-      )}
-
-      {loading ? <div style={{ color: '#888', padding: 30, textAlign: 'center' }}>Loading…</div> : packages.length === 0 ? (
-        <div style={{ textAlign: 'center', color: '#555', padding: 50 }}>No bid packages yet</div>
-      ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid #2a2a2a' }}>
-              {['#', 'Title', 'CSI', 'Status', 'Budget', 'Due Date', 'Bids'].map(h => (
-                <th key={h} style={{ padding: '7px 10px', textAlign: 'left', color: '#888', fontWeight: 500, fontSize: 11, textTransform: 'uppercase' }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {packages.map(pkg => (
-              <tr key={pkg.id} onClick={() => loadSubs(pkg)} style={{ cursor: 'pointer', borderBottom: '1px solid #1e1e1e' }}>
-                <td style={{ padding: '9px 10px', color: '#3b82f6', fontWeight: 600 }}>BP-{String(pkg.pkgNumber).padStart(3, '0')}</td>
-                <td style={{ padding: '9px 10px' }}>{pkg.title}</td>
-                <td style={{ padding: '9px 10px', color: '#aaa', fontSize: 12 }}>{pkg.csiCode ?? '—'}</td>
-                <td style={{ padding: '9px 10px' }}><Badge label={pkg.status} color={PKG_STATUS_COLOR[pkg.status]} /></td>
-                <td style={{ padding: '9px 10px', color: '#ccc' }}>{pkg.budgetAmount != null ? fmt$(pkg.budgetAmount) : '—'}</td>
-                <td style={{ padding: '9px 10px', color: '#aaa', fontSize: 12 }}>{fmtDate(pkg.bidDueDate)}</td>
-                <td style={{ padding: '9px 10px', color: '#aaa' }}>{pkg.submissionCount ?? 0}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {/* Detail panel */}
-      {selected && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1000, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end' }}>
-          <div style={{ background: '#111', border: '1px solid #2a2a2a', width: 440, minHeight: '100vh', padding: 24, overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 15 }}>BP-{String(selected.pkgNumber).padStart(3, '0')} — {selected.title}</h3>
-              <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: '#aaa', cursor: 'pointer', fontSize: 18 }}>✕</button>
-            </div>
-            <div style={{ marginBottom: 16 }}><Badge label={selected.status} color={PKG_STATUS_COLOR[selected.status]} /></div>
-
-            <h4 style={{ fontSize: 12, color: '#888', margin: '16px 0 8px', textTransform: 'uppercase' }}>Bid Submissions ({subs.length})</h4>
-            {subs.length === 0 ? <div style={{ color: '#555', fontSize: 13 }}>No submissions yet</div> : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginBottom: 16 }}>
-                <thead><tr style={{ borderBottom: '1px solid #2a2a2a' }}>
-                  {['Vendor', 'Amount', 'Status', ''].map(h => <th key={h} style={{ padding: '5px 8px', textAlign: 'left', color: '#888', fontSize: 11 }}>{h}</th>)}
-                </tr></thead>
-                <tbody>{subs.map(s => (
-                  <tr key={s.id} style={{ borderBottom: '1px solid #1e1e1e' }}>
-                    <td style={{ padding: '7px 8px' }}>{s.vendorName ?? s.vendorId.slice(0,8)}</td>
-                    <td style={{ padding: '7px 8px', color: '#3b82f6' }}>{s.bidAmount != null ? fmt$(s.bidAmount) : '—'}</td>
-                    <td style={{ padding: '7px 8px' }}><Badge label={s.status} color={s.status === 'accepted' ? '#198754' : '#888'} /></td>
-                    <td style={{ padding: '7px 8px' }}>
-                      {s.status === 'pending' && selected.status === 'closed' && (
-                        <button onClick={async () => {
-                          setActing(true)
-                          try {
-                            await fetch(`/api/v1/bid-submissions/${s.id}/award`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contractValue: s.bidAmount }) })
-                            await load(); setSelected(null)
-                          } finally { setActing(false) }
-                        }} disabled={acting} style={{ padding: '3px 8px', background: '#198754', border: 'none', borderRadius: 4, color: '#fff', cursor: 'pointer', fontSize: 11 }}>Award</button>
-                      )}
-                    </td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            )}
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-              {selected.status === 'draft'  && <button onClick={() => doAction('issue', selected.id)}  disabled={acting} style={{ padding: '7px 14px', background: '#0d6efd', border: 'none', borderRadius: 6, color: '#fff', cursor: 'pointer', fontSize: 13 }}>Issue to Vendors</button>}
-              {selected.status === 'issued' && <button onClick={() => doAction('close', selected.id)}  disabled={acting} style={{ padding: '7px 14px', background: '#f39c12', border: 'none', borderRadius: 6, color: '#fff', cursor: 'pointer', fontSize: 13 }}>Close Bidding</button>}
-              {['draft','issued','closed'].includes(selected.status) && <button onClick={() => doAction('cancel', selected.id)} disabled={acting} style={{ padding: '7px 14px', background: '#6c757d', border: 'none', borderRadius: 6, color: '#fff', cursor: 'pointer', fontSize: 13 }}>Cancel</button>}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
 
 // ─── Subcontracts tab ─────────────────────────────────────────────────────────
 
+const SC_MOVES: Record<ScStatus, { label: string; to: ScStatus }[]> = {
+  active:     [{ label: 'Suspend', to: 'suspended' }, { label: 'Mark complete', to: 'complete' }, { label: 'Terminate', to: 'terminated' }],
+  suspended:  [{ label: 'Resume', to: 'active' }, { label: 'Terminate', to: 'terminated' }],
+  complete:   [],
+  terminated: [],
+}
+
 function SubcontractsTab({ projectId }: { projectId: string }) {
   const [subcontracts, setSubcontracts] = useState<Subcontract[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [ending, setEnding] = useState('')   // the subcontract whose termination is waiting for confirmation
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -284,6 +122,12 @@ function SubcontractsTab({ projectId }: { projectId: string }) {
 
   useEffect(() => { load() }, [load])
 
+  const move = async (sc: Subcontract, status: ScStatus) => {
+    if (status === 'terminated' && ending !== sc.id) { setEnding(sc.id); return }
+    try { await api(`/subcontracts/${sc.id}/status`, { method: 'PATCH', body: { status } }); setError(''); setEnding(''); await load() }
+    catch (e) { setError(errorText(e)) }
+  }
+
   return loading ? <div style={{ color: '#888', padding: 30, textAlign: 'center' }}>Loading…</div> : subcontracts.length === 0 ? (
     <div style={{ textAlign: 'center', color: '#555', padding: 50 }}>
       <div style={{ fontSize: 28, marginBottom: 10 }}>📋</div>
@@ -291,6 +135,7 @@ function SubcontractsTab({ projectId }: { projectId: string }) {
     </div>
   ) : (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {error && <Notice kind="error">{error}</Notice>}
       {subcontracts.map(sc => {
         const invoicedPct = sc.contractValue > 0 ? Math.min(100, ((sc.invoicedTotal ?? 0) / sc.contractValue) * 100) : 0
         const approvedPct = sc.contractValue > 0 ? Math.min(100, ((sc.approvedTotal ?? 0) / sc.contractValue) * 100) : 0
@@ -324,6 +169,16 @@ function SubcontractsTab({ projectId }: { projectId: string }) {
             {(sc.startDate || sc.endDate) && (
               <div style={{ fontSize: 11, color: '#666', marginTop: 8 }}>
                 {fmtDate(sc.startDate)} → {fmtDate(sc.endDate)}  ·  {sc.retentionPct}% retention
+              </div>
+            )}
+            {SC_MOVES[sc.status].length > 0 && (
+              <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                {SC_MOVES[sc.status].map(m => (
+                  <button key={m.to} type="button" style={btn(ending === sc.id && m.to === 'terminated' ? 'danger' : 'plain')} onClick={() => void move(sc, m.to)}>
+                    {ending === sc.id && m.to === 'terminated' ? 'Confirm termination' : m.label}
+                  </button>
+                ))}
+                {ending === sc.id && <button type="button" style={btn()} onClick={() => setEnding('')}>Keep it</button>}
               </div>
             )}
           </div>
@@ -457,7 +312,7 @@ export function SubcontractView() {
   const projects  = useBizStore(selectProjects)
   const [projectId, setProjectId] = useState('')
   const [summary, setSummary]     = useState<Summary | null>(null)
-  const [tab, setTab]             = useState<'bid' | 'subcontracts' | 'invoices'>('bid')
+  const [tab, setTab]             = useState<Tab>('bid')
 
   useEffect(() => {
     const saved = localStorage.getItem('jarvis-active-project')
@@ -469,7 +324,7 @@ export function SubcontractView() {
     if (!projectId) return
     fetch(`/api/v1/projects/${projectId}/bid-packages/summary`, { credentials: 'include' })
       .then(r => r.json()).then(j => setSummary(j.summary ?? null)).catch(() => {})
-  }, [projectId])
+  }, [projectId, tab])
 
   const TABS = [
     { id: 'bid' as const,           label: '📦 Bid Packages' },
@@ -490,7 +345,7 @@ export function SubcontractView() {
         </select>
       </div>
 
-      {summary && <SummaryBar s={summary} />}
+      {summary && <SummaryBar s={summary} onOpen={setTab} />}
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 2, marginBottom: 20, borderBottom: '1px solid #2a2a2a' }}>
@@ -502,7 +357,7 @@ export function SubcontractView() {
         ))}
       </div>
 
-      {tab === 'bid'          && <BidPackagesTab  projectId={projectId} />}
+      {tab === 'bid'          && projectId && <RfqPanel key={projectId} projectId={projectId} />}
       {tab === 'subcontracts' && <SubcontractsTab projectId={projectId} />}
       {tab === 'invoices'     && <InvoicesTab     projectId={projectId} />}
     </div>

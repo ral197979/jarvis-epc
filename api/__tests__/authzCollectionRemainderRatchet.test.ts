@@ -119,8 +119,8 @@ describe('every collection row model now has a scope policy', () => {
     const c = collectionScopeCounters()
     expect(c.deferred, 'Phase 3F deferred three; Phase 3G must leave none').toBe(0)
     expect(c.unexplained).toBe(0)
-    expect(c.candidates).toBe(115)
-    expect(c.protected_).toBe(89)
+    expect(c.candidates).toBe(126)
+    expect(c.protected_).toBe(100)
   })
 
   it('gives document_folders and source_uploads dual semantics, with evidence', () => {
@@ -276,8 +276,13 @@ describe('direct-ID project-boundness comes from the path-addressed resource', (
   it('leaves the mutation surface exactly where Phase 3D certified it', () => {
     const mut = registry.registry.filter(r => r.projectBound && r.operationType.startsWith('MUTATION'))
     // Phase 3L: +2 for the exposure-hours writes (project and tenant).
-    expect(mut.length, 'the classifier change must not move the mutation denominator').toBe(185)
-    expect(mut.filter(r => r.enforcesRecordScope).length).toBe(177)
+    // 186/178 on 938bff3 once the inventory is regenerated: the currency declaration.
+    // EPC lifecycle: +45 new writes, 40 scoped by project or record, and
+    // creating a purchase order gains the project check it lacked. The other
+    // five act on a proposal, which is tenant-wide business development data
+    // like the rest of crm.*; four of the five are owner-only.
+    expect(mut.length, 'the classifier change must not move the mutation denominator').toBe(231)
+    expect(mut.filter(r => r.enforcesRecordScope).length).toBe(219)
   })
 })
 
@@ -293,11 +298,12 @@ describe('the direct-ID inventory reconciles with nothing unexplained', () => {
     // the numerator moves with it: the route arrives already scoped.
     // 62 with the repaired viewer route, which is also a project-bound
     // direct-ID read and is scoped from the moment it exists.
-    expect(direct.length, '63 before the repair; two were falsely project-bound').toBe(65)
+    expect(direct.length, '63 before the repair; two were falsely project-bound').toBe(68)
     // 55 after Phase 3G; Phase 3H closed the twin projection route, which is the
     // last project-bound direct-ID read that was open for a MODEL reason.
     // Phase 3M: +1 for GET /api/v1/contracts/:id, which arrives already scoped.
-    expect(direct.filter(r => r.enforcesRecordScope).length).toBe(61)
+    // EPC lifecycle: +3 (bid evaluation, order milestones, HAZOP items), scoped.
+    expect(direct.filter(r => r.enforcesRecordScope).length).toBe(64)
   })
 
   it('leaves open only SELF surfaces, whose guard is narrower than membership', () => {

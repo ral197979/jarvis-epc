@@ -67,6 +67,11 @@ const SubcontractView     = lazy(() => import('./procurement/SubcontractView'))
 const MeetingsView        = lazy(() => import('./meetings/MeetingsView'))
 const CostControlDashboard = lazy(() => import('./costControl/CostControlDashboard'))
 const CostEntryView        = lazy(() => import('./costEntry/CostEntryView'))
+const EstimatingView       = lazy(() => import('./estimating/EstimatingView'))
+const SourcingView         = lazy(() => import('./sourcing/SourcingView'))
+const HazopView            = lazy(() => import('./hazop/HazopView'))
+const ContractAdminView    = lazy(() => import('./contractAdmin/ContractAdminView'))
+const CloseoutView         = lazy(() => import('./closeout/CloseoutView'))
 const ProposalsView        = lazy(() => import('./proposals/ProposalsView'))
 const TeamView             = lazy(() => import('./team/TeamView'))
 const NotificationsView    = lazy(() => import('./notifications/NotificationsView'))
@@ -166,6 +171,11 @@ export const TAB_MAP: Record<string, ViewEntry> = {
   timesheets:       TimesheetsView,
   riskregister:     RiskRegisterView,
   proposals:        ProposalsView,
+  estimating:       EstimatingView,
+  sourcing:         SourcingView,
+  hazop:            HazopView,
+  contractadmin:    ContractAdminView,
+  closeout:         CloseoutView,
   evm:              EVMDashboard,
   scheduleimport:   ScheduleImportView,
   iot:              IoTDashboard,

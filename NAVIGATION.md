@@ -43,7 +43,8 @@ pre-existing screen that was re-homed (nothing was removed).
 | 📋 Projects | `projects` | Project registry |
 | 🛤️ Lifecycle ★ | `lifecycle` | Lifecycle timeline + approval gates |
 | 🎯 CRM | `crm` | |
-| 📄 Proposals | `proposals` | |
+| 🧾 Estimating | `estimating` | Estimate becomes the budget of the project it wins |
+| 📄 Proposals | `proposals` | Bid basis, internal review, offers, award, notice to proceed |
 | 👥 Team | `team` | |
 
 ### Planning
@@ -61,6 +62,7 @@ pre-existing screen that was re-homed (nothing was removed).
 | 🔬 FEED | `feed` |
 | 🧪 Process Design | `processdesign` |
 | 🧮 Calcs | `calc` |
+| ⚗️ HAZOP | `hazop` |
 | 📐 Drawings | `drawings` |
 | 🏢 BIM | `bim` |
 | 🛠️ Eng Hub | `hub` |
@@ -71,6 +73,7 @@ pre-existing screen that was re-homed (nothing was removed).
 ### Procurement
 | Item | id |
 |---|---|
+| 🛒 Sourcing | `sourcing` |
 | 🏗️ Subcontracts | `subcontracts` |
 | 🚚 Procure Risk | `procurementrisk` |
 | 🏅 Vendor Scorecard | `vendorscore` |
@@ -103,6 +106,7 @@ pre-existing screen that was re-homed (nothing was removed).
 ### Commercial
 | Item | id |
 |---|---|
+| ⚖️ Contract Admin | `contractadmin` |
 | 🔄 Change Orders | `changeorders` |
 | 📉 Cost Control | `costcontrol` |
 | 💵 Cost Entry | `costentry` |
@@ -113,6 +117,8 @@ pre-existing screen that was re-homed (nothing was removed).
 ### Turnover
 | Item | id | Notes |
 |---|---|---|
+| 🚀 Commissioning | `commissioning` | Scope, matrix, packs, execution, deficiencies |
+| 🏁 Closeout | `closeout` | Performance guarantees, spares, training, manuals, warranties |
 | 📦 Turnover ★ | `turnover` | Turnover packages + commissioning handoff (commissioning stays external) |
 | 📬 Transmittals | `transmittals` | |
 | 🗄️ Documents | `docs` | |

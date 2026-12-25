@@ -87,6 +87,9 @@ export const HIGH_SENSITIVITY_READS: readonly HighSensitivityRead[] = [
   { file: 'budgets.ts', router: 'router', method: 'GET', path: '/budgets/:id/items', domain: 'commercial', capability: 'cost.view' },
   { file: 'budgets.ts', router: 'router', method: 'GET', path: '/projects/:projectId/budget', domain: 'commercial', capability: 'cost.view' },
   { file: 'budgets.ts', router: 'router', method: 'GET', path: '/projects/:projectId/budget/rollup', domain: 'commercial', capability: 'cost.view' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'GET', path: '/projects/:projectId/securities', domain: 'commercial', capability: 'cost.view' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'GET', path: '/projects/:projectId/claims', domain: 'commercial', capability: 'cost.view' },
+  { file: 'contractAdmin.ts', router: 'router', method: 'GET', path: '/projects/:projectId/delay-damages', domain: 'commercial', capability: 'cost.view' },
   { file: 'changeOrders.ts', router: 'changeOrdersRouter', method: 'GET', path: '/change-orders/:id', domain: 'commercial', capability: 'cost.view' },
   { file: 'changeOrders.ts', router: 'changeOrdersRouter', method: 'GET', path: '/change-orders/:id/tasks', domain: 'commercial', capability: 'cost.view' },
   { file: 'changeOrders.ts', router: 'changeOrdersRouter', method: 'GET', path: '/projects/:projectId/change-orders', domain: 'commercial', capability: 'cost.view' },
@@ -114,6 +117,7 @@ export const HIGH_SENSITIVITY_READS: readonly HighSensitivityRead[] = [
   // ── crm ─────────────────────────────────────────────────────────
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'GET', path: '/proposals', domain: 'crm', capability: 'crm.view' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'GET', path: '/proposals/:id', domain: 'crm', capability: 'crm.view' },
+  { file: 'proposals.ts', router: 'proposalsRouter', method: 'GET', path: '/proposals/:id/bid', domain: 'crm', capability: 'crm.view' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'GET', path: '/proposals/:id/items', domain: 'crm', capability: 'crm.view' },
   { file: 'proposals.ts', router: 'proposalsRouter', method: 'GET', path: '/proposals/summary', domain: 'crm', capability: 'crm.view' },
 

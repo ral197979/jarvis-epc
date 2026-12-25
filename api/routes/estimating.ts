@@ -41,6 +41,8 @@ import {
   searchCostItems,
   createEstimate,
   addEstimateLines,
+  updateEstimate,
+  removeEstimateLine,
   getEstimate,
   listEstimates,
   autoTakeoffFromBim,
@@ -49,6 +51,8 @@ import {
 } from '../services/estimating/estimatingService'
 import { runEstimatingAgent } from '../services/estimating/estimatingAgent'
 import { tenantQuery } from '../db/pool'
+import { RuleError } from '../services/epc/common'
+import { handle } from './epcHandler'
 import { requireCapability } from '../authz/requireCapability'
 import { requireRecordScope } from '../authz/recordScope'
 
@@ -262,17 +266,33 @@ router.post('/estimates/:id/lines', requireCapability('engineering.write') as ne
     const result = await getEstimate(tid(req), p(req, 'id'))
     res.json({ data: result })
   } catch (e) {
+    if (e instanceof RuleError) { res.status(e.status).json({ error: 'conflict', message: e.message }); return }
     res.status(500).json({ error: 'Failed to add estimate lines' })
   }
 })
 
+// PATCH /estimates/:id
+router.patch('/estimates/:id', requireCapability('engineering.write') as never, requireRecordScope('estimates') as never,
+  handle(async (c) => {
+    await updateEstimate(c.tenantId, c.param('id'), c.body)
+    return getEstimate(c.tenantId, c.param('id'))
+  }))
+
+// DELETE /estimates/:id/lines/:lineId
+router.delete('/estimates/:id/lines/:lineId', requireCapability('engineering.write') as never, requireRecordScope('estimates') as never,
+  handle(async (c) => {
+    await removeEstimateLine(c.tenantId, c.param('id'), c.param('lineId'))
+    return getEstimate(c.tenantId, c.param('id'))
+  }))
+
 // POST /estimates/:id/approve
 router.post('/estimates/:id/approve', requireCapability('cost.approve') as never, requireRecordScope('estimates') as never, async (req: Request, res: Response) => {
   try {
-    await tenantQuery(tid(req),
+    const done = await tenantQuery(tid(req),
       `UPDATE estimates SET status='approved', approved_by=$1, approved_at=now(), updated_at=now()
-       WHERE id=$2 AND tenant_id=$3`,
+       WHERE id=$2 AND tenant_id=$3 AND status IN ('draft','in_review') AND total_cost > 0 RETURNING id`,
       [sub(req), p(req, 'id'), tid(req)])
+    if (!done.rows[0]) { res.status(409).json({ error: 'conflict', message: 'Only an open estimate with priced lines can be approved.' }); return }
     res.json({ data: { approved: true } })
   } catch (e) {
     res.status(500).json({ error: 'Failed to approve estimate' })

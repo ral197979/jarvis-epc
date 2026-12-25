@@ -69,8 +69,10 @@ describe('every project-bound collection is dispositioned', () => {
 
   it('reports the split this slice actually achieved', () => {
     const c = collectionScopeCounters()
-    expect(c.candidates, 'the corrected denominator, not the 58 Phase 3E-R reported').toBe(115)
-    expect(c.protected_).toBe(89)
+    // EPC lifecycle: +10 project collections, plus the accounting currency read that
+    // shipped in 938bff3 without the inventory being regenerated. All 11 scoped.
+    expect(c.candidates, 'the corrected denominator, not the 58 Phase 3E-R reported').toBe(126)
+    expect(c.protected_).toBe(100)
     expect(c.selfScoped).toBe(7)
     expect(c.aggregate).toBe(19)
     expect(c.deferred, 'Phase 3G closed the last three').toBe(0)
@@ -128,6 +130,7 @@ describe('a path-project collection is guarded and its query is constrained', ()
       const inSql     = /project_id\s*=\s*\$/.test(body)
       const toService = /req\.params(\[['"]projectId|\.projectId)/.test(body)
                      || /p\(req, 'projectId'\)/.test(body)
+                     || /c\.param\('projectId'\)/.test(body)   // epcHandler.ts
                      || /params\.projectId/.test(body)
       expect(inSql || toService,
         `${a.endpoint} carries the guard but never constrains its rows to :projectId`).toBe(true)

@@ -177,15 +177,32 @@ export const CAPABILITIES: Capability[] = [
     evidence: ['INDEPENDENT_AUDIT_2026-07-02.md P0-10; migration 062 + api/routes/proposals.ts (real); 002_epc_core.sql:408 crm_leads (no route); CRMViewLive.test.tsx'],
   },
   {
+    id: 'estimating', name: 'Estimating', route: 'estimating', navigationSection: 'setup',
+    component: 'src/components/estimating/EstimatingView.tsx',
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes/estimating.ts',
+    productionSuitable: true, engineerReviewRequired: false,
+    limitations: [
+      'Line items are entered by hand on this screen; takeoffs from a BIM model exist in the API only.',
+      'Opening the screen needs cost.view, which only the owner role holds today.',
+    ],
+    evidence: ['api/__tests__/epcLifecycleIntegration.test.ts (real PostgreSQL, row-level security, real routers)'],
+  },
+  {
     id: 'proposals', name: 'Proposals', route: 'proposals', navigationSection: 'setup',
     component: 'src/components/proposals/ProposalsView.tsx',
-    status: 'VERIFIED_NATIVE', verification: 'code',
-    llmUsed: false, deterministicRulesUsed: false, predictiveModelUsed: false,
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
     engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
-    backendLocation: 'api/routes (proposals REST)',
+    backendLocation: 'api/routes/proposals.ts; api/services/proposals/bidLifecycleService.ts',
     productionSuitable: true, engineerReviewRequired: false,
-    limitations: ['Kanban pipeline + line-item costing.'],
-    evidence: ['ProposalsView.tsx (dedicated component under proposals/ with REST calls)'],
+    limitations: [
+      'Internal review and award need crm.approve, which only the owner role holds today, so one person can prepare and approve a bid.',
+      'The letter of award and notice to proceed are recorded, not generated as documents.',
+    ],
+    evidence: ['ProposalsView.tsx, BidPanel.tsx; api/__tests__/epcLifecycleIntegration.test.ts (bid to award on a real database)'],
   },
   {
     id: 'team', name: 'Team', route: 'team', navigationSection: 'setup',
@@ -297,15 +314,31 @@ export const CAPABILITIES: Capability[] = [
     evidence: ['CalcView.tsx header: "EPC Calculators (preserved)"; FEATURES.md engineering-tools table'],
   },
   {
+    id: 'hazop', name: 'HAZOP', route: 'hazop', navigationSection: 'engineering',
+    component: 'src/components/hazop/HazopView.tsx',
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes/hazop.ts',
+    productionSuitable: true, engineerReviewRequired: true,
+    limitations: [
+      'Closing a recommendation needs engineering.approve, which only the owner role holds today.',
+      'Records a study the team carries out; it does not suggest deviations, causes or safeguards.',
+      'The 5 by 5 risk matrix is fixed, not configurable per client.',
+    ],
+    evidence: ['api/__tests__/epcLifecycleIntegration.test.ts (real PostgreSQL, row-level security, real routers)', 'signed-in browser walkthrough on a local API and PostgreSQL: a deviation held the construction issue of a drawing until it was closed'],
+  },
+  {
     id: 'drawings', name: 'Drawings', route: 'drawings', navigationSection: 'engineering',
     component: 'src/components/DrawingsView.tsx',
     status: 'PARTIAL', verification: 'code',
     llmUsed: false, deterministicRulesUsed: false, predictiveModelUsed: false,
     engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
-    backendLocation: 'api/routes/drawings.ts (register/revisions/markups — real, mounted server.ts:555)',
+    backendLocation: 'api/routes/drawings.ts (register/revisions/markups/issue status)',
     productionSuitable: true, engineerReviewRequired: false,
     honestyIssue: 'Viewer route repaired 2026-08-23: the iframe now points at GET /api/v1/files/documents/:id/content, an inline viewer route that did not previously exist (the old /api/v1/documents/:id/file fell into the SPA catch-all and rendered HTML). The route streams the current active version behind tenant + docs.view + requireRecordScope(documents), restricted to an inline-safe mime allowlist. STILL PARTIAL, for a different reason than before: the route is covered by API tests only — no browser-level verification has been performed — and the markup overlay is a fixed 800x500 canvas laid over a responsive iframe, so annotation coordinates do not track the rendered page.',
     limitations: [
+      'Issue status records the release of the current revision; it is not a review workflow with named approvers.',
       'Embedded viewer is wired and API-tested but has not been verified in a real browser.',
       'Markup overlay uses a fixed 800x500 canvas over a responsive iframe; annotation coordinates do not align to the rendered PDF page.',
       'Only PDF and raster images render inline; other document types return 415 and must be downloaded.',
@@ -378,6 +411,21 @@ export const CAPABILITIES: Capability[] = [
 
   // ─── Procurement ─────────────────────────────────────────────────────────
   {
+    id: 'sourcing', name: 'Sourcing', route: 'sourcing', navigationSection: 'procurement',
+    component: 'src/components/sourcing/SourcingView.tsx',
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes/subcontracts.ts, api/routes/procurement.ts',
+    productionSuitable: true, engineerReviewRequired: false,
+    limitations: [
+      'Issuing and closing packages, awards, prequalification decisions and purchase order approval need procurement.approve, which only the owner role holds today.',
+      'Issuing a package records that it went out; Denver does not email bidders, and bids are entered by the buyer.',
+      'Amounts in different currencies are not converted before they are compared.',
+    ],
+    evidence: ['api/__tests__/epcLifecycleIntegration.test.ts (real PostgreSQL, row-level security, real routers)', 'signed-in browser walkthrough on a local API and PostgreSQL: three bids leveled, awarded to a purchase order, failed and passed its factory test, delivered'],
+  },
+  {
     id: 'subcontracts', name: 'Subcontracts', route: 'subcontracts', navigationSection: 'procurement',
     component: 'src/components/procurement/SubcontractView.tsx',
     status: 'VERIFIED_NATIVE', verification: 'code',
@@ -385,8 +433,11 @@ export const CAPABILITIES: Capability[] = [
     engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
     backendLocation: 'api/routes (subcontracts REST)',
     productionSuitable: true, engineerReviewRequired: false,
-    limitations: ['Bid packages, award, schedule of values.'],
-    evidence: ['SubcontractView.tsx header'],
+    limitations: [
+      'The bid tab is the same component as the Sourcing screen.',
+      'A subcontract can also be created directly without a bid (POST /projects/:id/subcontracts, procurement.write); only the bid route needs approval.',
+    ],
+    evidence: ['SubcontractView.tsx; RfqPanel.tsx; api/__tests__/epcLifecycleIntegration.test.ts'],
   },
   {
     id: 'procurementrisk', name: 'Procure Risk', route: 'procurementrisk', navigationSection: 'procurement',
@@ -549,21 +600,19 @@ export const CAPABILITIES: Capability[] = [
   // ─── Safety ──────────────────────────────────────────────────────────────
   {
     id: 'safety', name: 'Safety', route: 'safety', navigationSection: 'safety',
-    component: 'src/components/SafetyView.tsx',
+    component: 'src/components/safety/SafetyView.tsx',
     status: 'PARTIAL', verification: 'code',
-    llmUsed: false, deterministicRulesUsed: false, predictiveModelUsed: false,
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
     engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
-    backendLocation: 'api/routes/safety.ts — GET /api/v1/projects/:projectId/safety/incidents (safety.view + requireProjectScope). Migration 077 creates safety_observations and safety_incidents only.',
+    backendLocation: 'api/routes/safety.ts (observations, incidents, intelligence from migration 077; JHAs, permits, toolbox talks from migration 093)',
     productionSuitable: false, engineerReviewRequired: false,
-    honestyIssue: 'Incidents wired 2026-08-23: the tab reads GET /api/v1/projects/:projectId/safety/incidents (safety.view + requireProjectScope) when neither props nor the biz store supply rows, with a project selector — the endpoint is project-scoped, so there is no tenant-wide list — and loading / permission-denied / error / no-project states. STILL PARTIAL because three of the four tabs have NO backend at all: migration 077 creates safety_observations and safety_incidents and nothing else, so JHAs, work permits and toolbox talks have no table and no route. Those tabs now state the gap instead of rendering an empty register, which on a site that has never been able to file a JHA would read as "nobody did one". Also unsurfaced: safety_observations has a full CRUD API (list/create/patch) and this view has no tab for it. Not browser-verified.',
+    honestyIssue: 'JHAs, permits to work and toolbox talks are real registers since migration 093, and a permit is refused until its JHA is approved. STILL PARTIAL: the observations and incidents tab ignores failed requests, so an error there looks like an empty register. This entry previously described src/components/SafetyView.tsx, which the router does not mount.',
     limitations: [
-      'JHAs, work permits and toolbox talks have no table and no API route. Those tabs state the gap; they are not registers.',
-      'safety_observations has a complete API (GET/POST/PATCH, project-scoped) that this view does not surface at all.',
-      'Incidents are per project because the endpoint is; there is no tenant-wide incident list.',
-      'recordable / lti are shown as unknown — migration 077 has no column for either, so they are not defaulted to false.',
-      'Not verified in a browser; covered by component tests against the real API row shapes.',
+      'Observations and incidents can be logged but not edited or closed on this screen, although the API supports it.',
+      'Approving a JHA and issuing a permit need safety.approve, which only the owner role holds today.',
+      'recordable / lti are shown as unknown: migration 077 has no column for either.',
     ],
-    evidence: ['SafetyView.tsx header: "Extraction of JarvisCore kn() ... four safety domains"'],
+    evidence: ['safety/SafetyView.tsx; safety/WorkControl.tsx; api/__tests__/epcLifecycleIntegration.test.ts (JHA and permit gate)'],
   },
   {
     id: 'compliance', name: 'Compliance', route: 'compliance', navigationSection: 'safety',
@@ -578,6 +627,21 @@ export const CAPABILITIES: Capability[] = [
   },
 
   // ─── Commercial ──────────────────────────────────────────────────────────
+  {
+    id: 'contractadmin', name: 'Contract Admin', route: 'contractadmin', navigationSection: 'commercial',
+    component: 'src/components/contractAdmin/ContractAdminView.tsx',
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes/contractAdmin.ts',
+    productionSuitable: true, engineerReviewRequired: false,
+    limitations: [
+      'Opening the screen needs cost.view, which only the owner role holds today.',
+      'Bonds, insurance, claims and delay damages are records and arithmetic, not legal advice.',
+      'A settled claim does not raise a change order by itself.',
+    ],
+    evidence: ['api/__tests__/epcLifecycleIntegration.test.ts (real PostgreSQL, row-level security, real routers)', 'signed-in browser walkthrough on a local API and PostgreSQL: bond, claim settled with extra days, delay damages recalculated'],
+  },
   {
     id: 'changeorders', name: 'Change Orders', route: 'changeorders', navigationSection: 'commercial',
     component: 'src/components/changeOrders/ChangeOrdersView.tsx',
@@ -647,6 +711,33 @@ export const CAPABILITIES: Capability[] = [
   },
 
   // ─── Turnover ────────────────────────────────────────────────────────────
+  {
+    id: 'commissioning', name: 'Commissioning', route: 'commissioning', navigationSection: 'turnover',
+    component: 'src/components/CommissioningView.tsx',
+    status: 'PARTIAL', verification: 'code',
+    llmUsed: false, deterministicRulesUsed: false, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes (commissioning); only the workflow tab (CxWorkflowView) calls it',
+    externalDependency: 'external Cx workspace (COMMISSIONING_EXTERNAL flag, off)',
+    productionSuitable: false, engineerReviewRequired: false,
+    honestyIssue: 'In the sidebar and opening on the workflow tab (CxWorkflowView), which is backend-real. STILL PARTIAL because the other 3 of 4 tabs (completion, punch, lessons) read collections of the biz store that nothing fills from the backend, so they are always empty.',
+    limitations: ['Completion, punch and lessons tabs render from the non-hydrated biz store; only the workflow tab is backend-wired. External gateway flag-gated off.'],
+    evidence: ['CommissioningView.tsx:272-274 useBizStore; store.ts:235-238 non-hydrated; CxWorkflowView.tsx backend calls; independent review 2026-07-21'],
+  },
+  {
+    id: 'closeout', name: 'Closeout', route: 'closeout', navigationSection: 'turnover',
+    component: 'src/components/closeout/CloseoutView.tsx',
+    status: 'VERIFIED_NATIVE', verification: 'runtime',
+    llmUsed: false, deterministicRulesUsed: true, predictiveModelUsed: false,
+    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
+    backendLocation: 'api/routes/closeout.ts',
+    productionSuitable: true, engineerReviewRequired: false,
+    limitations: [
+      'Guarantee results compare the entered measurement with the guaranteed value; test corrections are done outside Denver.',
+      'Warranty claims against a vendor are not tracked, only the periods.',
+    ],
+    evidence: ['api/__tests__/epcLifecycleIntegration.test.ts (real PostgreSQL, row-level security, real routers)', 'signed-in browser walkthrough on a local API and PostgreSQL: guarantee tested, spare parts part delivered, warranty period'],
+  },
   {
     id: 'turnover', name: 'Turnover', route: 'turnover', navigationSection: 'turnover',
     component: 'src/components/turnover/TurnoverView.tsx',
@@ -876,19 +967,6 @@ export const CAPABILITIES: Capability[] = [
   },
 
   // ─── Hidden / legacy (reachable via TAB_MAP, not in the sidebar) ─────────
-  {
-    id: 'commissioning', name: 'Commissioning (hidden)', route: 'commissioning',
-    component: 'src/components/CommissioningView.tsx',
-    status: 'PARTIAL', verification: 'code',
-    llmUsed: false, deterministicRulesUsed: false, predictiveModelUsed: false,
-    engineeringCalculation: false, calculationValidated: false, drawingGeneration: false,
-    backendLocation: 'api/routes (commissioning); only the workflow tab (CxWorkflowView) calls it',
-    externalDependency: 'external Cx workspace (COMMISSIONING_EXTERNAL flag, off)',
-    productionSuitable: false, engineerReviewRequired: false,
-    honestyIssue: 'Downgraded from VERIFIED_NATIVE (independent review 2026-07-21): hidden route (TAB_MAP only), AND 3 of 4 tabs are store-backed. CommissioningView.tsx makes no fetch of its own; :272-274 read selectCloseouts/selectPunchItems/selectLessons from useBizStore — all in the non-hydrated set (store.ts:235-238) — and ContentRouter passes no such props, so the store fallback always applies. Only the workflow tab (CxWorkflowView) is backend-real; the default landing tab is "completion", a permanently empty store view. By the registry’s own engineering-hub precedent this is PARTIAL.',
-    limitations: ['Default/completion/punch/lessons tabs render from the non-hydrated biz store; only the workflow tab is backend-wired. External gateway flag-gated off.'],
-    evidence: ['CommissioningView.tsx:272-274 useBizStore + :280 default tab "completion"; store.ts:235-238 non-hydrated; CxWorkflowView.tsx backend calls; independent review 2026-07-21'],
-  },
   {
     id: 'engineering-hub', name: 'Engineering hub (hidden)', route: 'engineering',
     component: 'src/components/EngineeringView.tsx',

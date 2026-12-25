@@ -83,7 +83,7 @@ export type Capability = typeof CAPABILITIES[number]
  *
  * Must cover every id in `NAVIGATION_ITEMS` *and* every key in the router's
  * `TAB_MAP`, including the routes that are reachable but absent from the
- * sidebar (`commissioning`, `engineering`, `audit`, `overview`, `plan`,
+ * sidebar (`engineering`, `audit`, `overview`, `plan`,
  * `resources`, `jobs`, `procurement`). Those hidden routes are exactly the ones
  * a stale deep link reaches, so leaving them unmapped would reopen the gap this
  * registry closes. A completeness test asserts both directions.
@@ -107,6 +107,7 @@ export const SCREEN_CAP: Record<string, Capability> = {
   // ── Business development ────────────────────────────────────────────────────
   crm:             'crm.view',
   proposals:       'crm.view',
+  estimating:      'cost.view',
 
   // ── Planning / schedule ─────────────────────────────────────────────────────
   scheduleimport:  'schedule.view',
@@ -121,6 +122,7 @@ export const SCREEN_CAP: Record<string, Capability> = {
   evm:             'cost.view',
   billing:         'cost.view',
   costiq:          'cost.view',
+  contractadmin:   'cost.view',
 
   // ── Portfolio / executive ───────────────────────────────────────────────────
   portfolio:       'portfolio.view',
@@ -132,6 +134,7 @@ export const SCREEN_CAP: Record<string, Capability> = {
   // ── Engineering ─────────────────────────────────────────────────────────────
   feed:            'engineering.view',
   processdesign:   'engineering.view',
+  hazop:           'engineering.view',
   calc:            'engineering.view',
   hub:             'engineering.view',
   fixlibrary:      'engineering.view',
@@ -165,10 +168,15 @@ export const SCREEN_CAP: Record<string, Capability> = {
   compliance:      'safety.view',
 
   // ── Procurement ─────────────────────────────────────────────────────────────
+  sourcing:        'procurement.view',
   subcontracts:    'procurement.view',
   vendorscore:     'procurement.view',
   procurementrisk: 'procurement.view',
   directory:       'procurement.view',
+
+  // ── Commissioning and closeout ──────────────────────────────────────────────
+  commissioning:   'commissioning.view',
+  closeout:        'commissioning.view',
 
   // ── AI ──────────────────────────────────────────────────────────────────────
   ask:             'assistant.use',
@@ -188,7 +196,6 @@ export const SCREEN_CAP: Record<string, Capability> = {
   // generic one. Five of these previously shared `project.view`, which every role
   // holds — so a stale bookmark opened the procurement and engineering module hubs
   // for a viewer. Hidden is not a permission.
-  commissioning:   'commissioning.view',  // CommissioningView
   audit:           'audit.view',          // AuditLogView — tenant audit reader
   overview:        'portfolio.view',      // DashboardMainView — portfolio roll-up
   engineering:     'engineering.view',    // EngineeringView — deliverables, transmittals, calc

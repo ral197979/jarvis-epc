@@ -9,13 +9,30 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useBizStore, selectProjects } from '../modules/biz/store'
 import type { PolicyConfig } from '../modules/biz/dispatch'
 import { downloadCsv } from '../utils/csv'
+import { api, errorText } from './registers/api'
+import { FieldForm, Status, btn, day, label } from './registers/ui'
 
 interface Drawing {
   id: string; sheet_number: string; title: string; discipline?: string; current_rev: string
   set_name?: string; issue_date?: string; document_id?: string; page_count: number
+  issue_status?: string | null; issued_at?: string | null
+  /** Every release, oldest first. Kept when a new revision starts again as preliminary. */
+  releases?: { rev: string; status: string; at: string }[]
 }
 interface Revision { id: string; rev: string; issued_date: string; reason?: string; document_id?: string }
 interface Markup { id: string; rev: string; page: number; title?: string; annotations: any[]; resolved: boolean }
+
+/** What the current revision may be released for next. Mirrors issueDrawing() in hazopService.ts, which enforces it. */
+const ISSUES = [
+  { status: 'issued_for_review',       label: 'Issue for review' },
+  { status: 'issued_for_approval',     label: 'Issue for approval' },
+  { status: 'issued_for_construction', label: 'Issue for construction' },
+  { status: 'as_built',                label: 'Mark as built' },
+]
+const issuesFor = (d: Drawing) =>
+  d.issue_status === 'as_built' ? []
+    : d.issue_status === 'issued_for_construction' ? ISSUES.filter(i => i.status === 'as_built')
+    : ISSUES.filter(i => i.status !== d.issue_status && i.status !== 'as_built')
 
 const DISCIPLINES = ['all','mechanical','electrical','plumbing','structural','civil','architectural','process']
 
@@ -31,6 +48,8 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
   const [markups, setMarkups] = useState<Markup[]>([])
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState({ sheet_number: '', title: '', discipline: 'mechanical', current_rev: 'A', set_name: '', issue_date: '' })
+  const [issueError, setIssueError] = useState('')
+  const [revising, setRevising] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [drawing, setDrawing] = useState(false)
   const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
@@ -48,7 +67,7 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
   useEffect(() => { reload() }, [reload])
 
   const openDrawing = async (d: Drawing) => {
-    setSelected(d)
+    setSelected(d); setIssueError(''); setRevising(false)
     const [revs, marks] = await Promise.all([
       fetch(`/api/v1/drawings/${d.id}/revisions`).then(r => r.json()),
       fetch(`/api/v1/drawings/${d.id}/markups?rev=${d.current_rev}`).then(r => r.json()),
@@ -57,11 +76,24 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
   }
 
   const create = async () => {
-    const res = await fetch(`/api/v1/projects/${projectId}/drawings`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(draft),
-    })
-    if (res.ok) { setCreating(false); onToast?.('Drawing sheet added', 'success'); onAudit?.({ type: 'drawing.created' }); reload() }
+    try {
+      await api(`/projects/${projectId}/drawings`, { method: 'POST', body: { ...draft, issue_date: draft.issue_date || null }, key: 'drawing' })
+      setCreating(false); onToast?.('Drawing sheet added', 'success'); onAudit?.({ type: 'drawing.created' }); reload()
+    } catch (e) { onToast?.(errorText(e), 'error') }
+  }
+
+  const issue = async (d: Drawing, issue_status: string) => {
+    try {
+      const row = await api<Drawing>(`/drawings/${d.id}/issue`, { method: 'POST', body: { issue_status } })
+      setSelected({ ...d, issue_status: row.issue_status, issued_at: row.issued_at, releases: row.releases }); setIssueError('')
+      onAudit?.({ type: 'drawing.issued' }); reload()
+    } catch (e) { setIssueError(errorText(e)) }
+  }
+
+  const addRevision = async (d: Drawing, body: Record<string, unknown>) => {
+    await api(`/drawings/${d.id}/revisions`, { method: 'POST', body })
+    onAudit?.({ type: 'drawing.revised' }); reload()
+    await openDrawing({ ...d, current_rev: String(body.rev), issue_status: 'preliminary', issued_at: null })
   }
 
   const saveMarkup = async () => {
@@ -133,6 +165,7 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
               <th style={{ padding: 8, textAlign: 'left' }}>Sheet</th>
               <th style={{ textAlign: 'left' }}>Title</th>
               <th>Rev</th>
+              <th style={{ textAlign: 'left' }}>Issue status</th>
             </tr></thead>
             <tbody>
               {drawings.map(d => (
@@ -140,6 +173,7 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
                   <td style={{ padding: 8, fontWeight: 600 }}>{d.sheet_number}</td>
                   <td>{d.title}<div style={{ fontSize: 10, color: 'var(--jarvis-ts)' }}>{d.discipline}</div></td>
                   <td style={{ textAlign: 'center' }}>{d.current_rev}</td>
+                  <td><Status value={d.issue_status ?? 'preliminary'} /></td>
                 </tr>
               ))}
             </tbody>
@@ -155,6 +189,13 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
               </div>
               <button onClick={() => setSelected(null)}>Close</button>
             </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+              <Status value={selected.issue_status ?? 'preliminary'} />
+              {selected.issued_at && <span style={{ fontSize: 11, color: 'var(--jarvis-ts)' }}>since {selected.issued_at.slice(0, 10)}</span>}
+              {canWrite && issuesFor(selected).map(i => <button key={i.status} type="button" style={btn()} onClick={() => issue(selected, i.status)}>{i.label}</button>)}
+            </div>
+            {issueError && <div role="alert" style={{ border: '1px solid var(--jarvis-red)', borderRadius: 6, padding: '8px 12px', fontSize: 13, marginBottom: 10 }}>{issueError}</div>}
 
             {/* PDF viewer iframe (uses browser native / PDF.js).
                 The src is `/files/documents/:id/content` — the inline viewer
@@ -194,13 +235,21 @@ export function DrawingsView({ policy, onToast, onAudit }: DrawingsViewProps) {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 16 }}>
               <div>
-                <h4 style={{ margin: '0 0 6px' }}>Revisions</h4>
+                <h4 style={{ margin: '0 0 6px' }}>Revisions {canWrite && !revising && <button type="button" style={btn()} onClick={() => setRevising(true)}>Add revision</button>}</h4>
+                {revising && (
+                  <FieldForm submitLabel="Add revision" onCancel={() => setRevising(false)} onSubmit={body => addRevision(selected, body)}
+                    fields={[{ key: 'rev', label: 'Revision', required: true }, { key: 'issued_date', label: 'Date', type: 'date', required: true }, { key: 'reason', label: 'Reason' }]} />
+                )}
                 {revisions.map(r => (
                   <div key={r.id} style={{ padding: 6, borderBottom: '1px solid var(--jarvis-bd)', fontSize: 12 }}>
-                    <b>Rev {r.rev}</b> · {r.issued_date} — {r.reason || ''}
+                    <b>Rev {r.rev}</b> · {day(r.issued_date)} — {r.reason || ''}
                   </div>
                 ))}
                 {!revisions.length && <div style={{ fontSize: 12, color: 'var(--jarvis-ts)' }}>No revisions logged.</div>}
+                {!!selected.releases?.length && <>
+                  <h4 style={{ margin: '12px 0 6px' }}>Releases</h4>
+                  {selected.releases.map(r => <div key={`${r.rev}-${r.at}`} style={{ padding: 6, borderBottom: '1px solid var(--jarvis-bd)', fontSize: 12 }}><b>Rev {r.rev}</b> · {label(r.status)} · {day(r.at)}</div>)}
+                </>}
               </div>
               <div>
                 <h4 style={{ margin: '0 0 6px' }}>Markups ({markups.filter(m => !m.resolved).length} open)</h4>

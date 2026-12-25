@@ -36,9 +36,10 @@
 |---|---|---|---|
 | `construction` | 🏗️ Construct | `ConstructionView.tsx` | ✅ Construction module hub. |
 | `dailylogs` | 🗓️ Daily Logs | `DailyLogsView.tsx` | ✅ Field reports: weather, crew, equipment, delay/safety flags. |
-| `drawings` | 📐 Drawings | `DrawingsView.tsx` | ✅ Sheet register, revisions, red-line markups, IFC tracking. |
+| `drawings` | 📐 Drawings | `DrawingsView.tsx` | ✅ Sheet register, revisions, red-line markups, issue status (review → approval → construction → as-built); open HAZOP recommendations hold the construction issue. |
 | `scheduleimport` | 📅 Import Schedule | `schedule/ScheduleImportView.tsx` | ✅ Primavera P6 (XER) / MS Project (XML) with CPM/baseline parsing. |
-| `subcontracts` | 🏗️ Subcontracts | `procurement/SubcontractView.tsx` | ✅ Bid packages, comparison, award, SOV. |
+| `subcontracts` | 🏗️ Subcontracts | `procurement/SubcontractView.tsx` | ✅ Bid packages, leveling, award, SOV, suspend/complete/terminate. |
+| `safety` | 🦺 Safety | `safety/SafetyView.tsx` | ✅ Observations, incidents, JHAs, permits to work, toolbox talks. |
 | `meetings` | 📋 Meetings | `meetings/MeetingsView.tsx` | ✅ Agendas, minutes, decisions, auto-linked actions. |
 | `bim` | 🏢 BIM | `BIMViewerView.tsx` | ✅ IFC upload, clash/coordination issues. |
 | `iot` | 📡 IoT Sensors | `iot/IoTDashboard.tsx` | ✅ Registry, live readings, time-series, thresholds. |
@@ -53,6 +54,7 @@
 
 | Tab | Label | Component | Status |
 |---|---|---|---|
+| `contractadmin` | ⚖️ Contract Admin | `contractAdmin/ContractAdminView.tsx` | ✅ Bonds and insurance, claims, delay damages. |
 | `changeorders` | 🔄 Change Orders | `changeOrders/ChangeOrdersView.tsx` | ✅ Pricing → approval → execution, cost/schedule impact. |
 | `costcontrol` | 📉 Cost Control | `costControl/CostControlDashboard.tsx` | ✅ Budget vs. committed vs. actual; **deep-link target** of Focus budget. |
 | `costentry` | 💵 Cost Entry | `costEntry/CostEntryView.tsx` | ✅ Field cost entry. |
@@ -65,7 +67,8 @@
 | Tab | Label | Component | Status |
 |---|---|---|---|
 | `crm` | 🎯 CRM | `CRMView.tsx` | ✅ Contacts/companies, lead pipeline, activity timeline. |
-| `proposals` | 📄 Proposals | `proposals/ProposalsView.tsx` | ✅ Bid pipeline, line-item costing, award/loss. |
+| `estimating` | 🧾 Estimating | `estimating/EstimatingView.tsx` | ✅ Estimates by cost code with contingency; approval fixes the figures. |
+| `proposals` | 📄 Proposals | `proposals/ProposalsView.tsx` | ✅ Bid pipeline, price and risk review, bid bond, clarifications, offers, award to project, notice to proceed. |
 
 ## Engineering (domain `engineering`)
 
@@ -74,6 +77,7 @@
 | `feed` | 🔬 FEED | `FeedView.tsx` | ✅ Front-end engineering design surface. |
 | `processdesign` | 🧪 Process Design | `ProcessDesignView.tsx` | ⚠️ **Shell** — UI renders, but underlying process math is placeholder/synthetic. Genuine P&ID/PFD SVG generation is real; the *calculations* are not. |
 | `calc` | 🧮 Calcs | `CalcView.tsx` | ⚠️ **Shell** — WWTP/PWTP/HVAC/NEC/stormwater/process calcs are placeholder math routed over MCP to a non-calc orchestrator. **Not trustworthy.** See [FEATURES.md](./FEATURES.md). |
+| `hazop` | ⚗️ HAZOP | `hazop/HazopView.tsx` | ✅ Studies, deviations with risk ranking, recommendations to close. |
 | `hub` | 🛠️ Eng Hub | `HubView.tsx` | ✅ Engineering tool hub. |
 | `fixlibrary` | 🔧 Fix Library | `FixLibraryView.tsx` | ✅ Reusable engineering fix patterns, retrievable by Ask Jarvis. |
 
@@ -83,6 +87,9 @@
 |---|---|---|---|
 | `transmittals` | 📬 Transmittals | `TransmittalsView.tsx` | ✅ Formal transmittal workflow with response tracking. |
 | `docs` | 🗄️ Documents | `DocumentsView.tsx` | ✅ Upload + full-text + AI-summarized search. |
+| `sourcing` | 🛒 Sourcing | `sourcing/SourcingView.tsx` | ✅ RFQ, bid entry, leveling, award, purchase orders with factory test and delivery milestones, vendor prequalification. |
+| `commissioning` | 🚀 Commissioning | `CommissioningView.tsx` | 🟡 Workflow tab is live; Completion, Punch List and Lessons Learned read an older local store. |
+| `closeout` | 🏁 Closeout | `closeout/CloseoutView.tsx` | ✅ Performance guarantees, spare parts, training, manuals, warranties. |
 | `directory` | 📚 Directory | `DirectoryView.tsx` | ✅ Vendor/company directory. |
 
 ## System (domain `system`)
@@ -99,8 +106,6 @@
 
 | Tab | Component | Status | Note |
 |---|---|---|---|
-| `safety` | `SafetyView.tsx` | 🟡 | Component is **636 lines and real**, present in `TAB_MAP`, but **absent from `navigation.ts`** — orphaned until the Safety suite ships (see ❌ below). |
-| `commissioning` | `CommissioningView.tsx` | 🟡 | Full Cx workflow component, in `TAB_MAP`, no nav entry. |
 | `procurement` | `ProcurementView.tsx` | ✅ | In `TAB_MAP`, surfaced via Construction/Finance flows. |
 | `field` | `FieldOperationsView.tsx` | 🟡 | Offline work orders + QR; in `TAB_MAP` (nav id `field`). |
 | `overview` | `DashboardMainView.tsx` | 🟡 | Alternate dashboard. |
@@ -120,7 +125,6 @@ These have backing data/services but **no user-facing screen**. Cross-referenced
 | **Executive Copilot** (board/owner/weekly report builder) | `api/routes/executive.ts` `/overview` 🟡, `predictService` ✅, `buildPortfolioFocus` ✅ | ❌ no screen, no nav tab |
 | **Coordination Copilot** board (clashes, missing approvals, blocker chains) | `buildProjectFocus` ✅ + `actions/actionDependencyGraph` | ❌ |
 | **Portfolio Copilot** comparison | `buildPortfolioFocus` ✅, `ecosystem/benchmarkingService` | ❌ (today only `FinanceView`) |
-| **Safety suite** (observations / incidents / permits / JSA / leading indicators) | `SafetyView.tsx` 🟡 (unwired) | ❌ not in nav |
 | **Submittal review assistant** panel | submittals data ✅ + RAG | ❌ |
 | **RFI impact analysis** panel | dependency graph + schedule float | ❌ |
 | **Schedule Monte Carlo / recovery planner** | `monteCarloService` ✅ + routes ✅ | ❌ no UI over a real engine |

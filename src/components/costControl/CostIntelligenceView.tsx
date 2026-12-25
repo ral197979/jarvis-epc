@@ -22,7 +22,7 @@ interface CostIntel {
 interface CommitmentLine { id: string; scNumber: number | null; title: string; vendor: string | null; status: string; contractValue: number; billed: number; retentionHeld: number; pctBilled: number; remaining: number }
 interface CommitmentRollup {
   headline: string
-  totals: { subcontracts: number; activeSubcontracts: number; committed: number; billed: number; paidNet: number; retentionHeld: number; remainingToBill: number; pctBilled: number }
+  totals: { subcontracts: number; activeSubcontracts: number; committed: number; billed: number; paidNet: number; retentionHeld: number; remainingToBill: number; pctBilled: number; purchaseOrders: number; committedPos: number; totalCommitted: number }
   lines: CommitmentLine[]
 }
 
@@ -139,15 +139,15 @@ export default function CostIntelligenceView(_props: { onNavigate?: (tab: string
           </div>
 
           {/* Commitments rollup */}
-          {commit && commit.totals.subcontracts > 0 && (
+          {commit && commit.totals.subcontracts + commit.totals.purchaseOrders > 0 && (
             <div style={card}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--jarvis-tx)', marginBottom: 6 }}>Commitments (subcontracts)</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--jarvis-tx)', marginBottom: 6 }}>Commitments</div>
               <div style={{ fontSize: 12, color: 'var(--jarvis-ts)', marginBottom: 10 }}>{commit.headline}</div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-                {([['Committed', commit.totals.committed], ['Billed', commit.totals.billed], ['Retention held', commit.totals.retentionHeld], ['Remaining', commit.totals.remainingToBill]] as [string, number][]).map(([label, val]) => (
+                {([['Total committed', commit.totals.totalCommitted], ['Subcontracts', commit.totals.committed], ['Purchase orders', commit.totals.committedPos], ['Billed', commit.totals.billed], ['Retention held', commit.totals.retentionHeld], ['Subcontracts left to bill', commit.totals.remainingToBill]] as [string, number][]).map(([label, val]) => (
                   <div key={label} style={{ flex: '1 1 130px', minWidth: 130, border: '1px solid var(--jarvis-bd)', borderRadius: 8, padding: 10 }}>
                     <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--jarvis-tx)', fontFamily: 'var(--jarvis-font-mono)' }}>{money(val)}</div>
-                    <div style={{ fontSize: 11, color: 'var(--jarvis-ts)' }}>{label}{label === 'Billed' ? ` (${commit.totals.pctBilled}%)` : ''}</div>
+                    <div style={{ fontSize: 11, color: 'var(--jarvis-ts)' }}>{label}{label === 'Billed' ? ` (${commit.totals.pctBilled}% of subcontracts)` : ''}</div>
                   </div>
                 ))}
               </div>

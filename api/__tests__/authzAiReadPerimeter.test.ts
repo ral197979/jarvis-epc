@@ -380,7 +380,8 @@ describe('prior read perimeters are untouched', () => {
     // RECLASSIFIED_NOT_HIGH_SENSITIVITY_READS: it became a record-scoped
     // collection whose commercial columns are stripped per reader, so the
     // Owner-only guard this gate required no longer describes it. 127 → 126.
-    expect(HIGH_SENSITIVITY_READS.length).toBe(126)
+    // EPC lifecycle: +4 new reads (bid record, bonds and insurance, claims, delay damages).
+    expect(HIGH_SENSITIVITY_READS.length).toBe(130)
   })
 
   it('keeps every project-delivery read on its own capability', () => {
@@ -393,7 +394,8 @@ describe('prior read perimeters are untouched', () => {
     // in-app viewer route. New surface on `docs.view`, not a reclassification.
     expect(all.length).// 113 from 2026-08-24: the four TRIR reads (project and tenant exposure
     // hours, project and tenant rate). New API surface, not a reclassification.
-    toBe(113)
+    // 124 with the eleven EPC lifecycle reads, all new routes.
+    toBe(124)
   })
 
   it('registers no endpoint in two gates at once', () => {

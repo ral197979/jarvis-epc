@@ -15,6 +15,9 @@
  *   POST  /api/v1/safety/exposure-hours              (tenant-wide)
  *   GET   /api/v1/projects/:projectId/safety/trir
  *   GET   /api/v1/safety/trir                        (tenant-wide)
+ *   GET/POST /api/v1/projects/:projectId/safety/{jhas,permits,toolbox-talks}
+ *   POST  /api/v1/safety/jhas/:id/{steps,approve}
+ *   POST  /api/v1/safety/permits/:id/{issue,reject,close}
  */
 import { Router, Request, Response } from 'express'
 import { requireAuth, type AuthenticatedRequest } from '../auth'
@@ -27,6 +30,10 @@ import {
   computeTrir, listExposureHours, recordExposureHours, classifyIncidentRecordable,
 } from '../services/safety/trirService'
 
+import {
+  listJhas, createJha, addJhaStep, removeJhaStep, approveJha, listPermits, requestPermit, decidePermit, closePermit, listTalks, recordTalk, removeTalk,
+} from '../services/safety/workControlService'
+import { handle } from './epcHandler'
 import { requireCapability } from '../authz/requireCapability'
 import { requireProjectScope, requireRecordScope, resolveProjectScope } from '../authz/recordScope'
 import { resolveCurrentUser } from '../authz/currentUser'
@@ -106,6 +113,47 @@ router.get('/projects/:projectId/safety/intelligence', requireCapability('safety
     res.json({ data: result })
   } catch (err) { res.status(500).json({ error: 'Failed to build safety intelligence', detail: (err as Error).message }) }
 })
+
+// ─── JHAs, permits to work, toolbox talks ────────────────────────────────────
+
+router.get('/projects/:projectId/safety/jhas', requireCapability('safety.view') as never, requireProjectScope() as never,
+  handle(async (c) => listJhas(c.tenantId, c.param('projectId'))))
+
+router.post('/projects/:projectId/safety/jhas', requireCapability('safety.write') as never, requireProjectScope() as never,
+  handle(async (c) => createJha(c.tenantId, c.param('projectId'), c.userId, c.body), 201))
+
+router.post('/safety/jhas/:id/steps', requireCapability('safety.write') as never, requireRecordScope('jhas') as never,
+  handle(async (c) => addJhaStep(c.tenantId, c.param('id'), c.body), 201))
+
+router.delete('/safety/jhas/:id/steps/:stepId', requireCapability('safety.write') as never, requireRecordScope('jhas') as never,
+  handle(async (c) => removeJhaStep(c.tenantId, c.param('id'), c.param('stepId'), c.userId)))
+
+router.post('/safety/jhas/:id/approve', requireCapability('safety.approve') as never, requireRecordScope('jhas') as never,
+  handle(async (c) => approveJha(c.tenantId, c.param('id'), c.userId)))
+
+router.get('/projects/:projectId/safety/permits', requireCapability('safety.view') as never, requireProjectScope() as never,
+  handle(async (c) => listPermits(c.tenantId, c.param('projectId'))))
+
+router.post('/projects/:projectId/safety/permits', requireCapability('safety.write') as never, requireProjectScope() as never,
+  handle(async (c) => requestPermit(c.tenantId, c.param('projectId'), c.userId, c.body), 201))
+
+router.post('/safety/permits/:id/issue', requireCapability('safety.approve') as never, requireRecordScope('work_permits') as never,
+  handle(async (c) => decidePermit(c.tenantId, c.param('id'), c.userId, true)))
+
+router.post('/safety/permits/:id/reject', requireCapability('safety.approve') as never, requireRecordScope('work_permits') as never,
+  handle(async (c) => decidePermit(c.tenantId, c.param('id'), c.userId, false)))
+
+router.post('/safety/permits/:id/close', requireCapability('safety.approve') as never, requireRecordScope('work_permits') as never,
+  handle(async (c) => closePermit(c.tenantId, c.param('id'), c.userId)))
+
+router.get('/projects/:projectId/safety/toolbox-talks', requireCapability('safety.view') as never, requireProjectScope() as never,
+  handle(async (c) => listTalks(c.tenantId, c.param('projectId'))))
+
+router.post('/projects/:projectId/safety/toolbox-talks', requireCapability('safety.write') as never, requireProjectScope() as never,
+  handle(async (c) => recordTalk(c.tenantId, c.param('projectId'), c.userId, c.body), 201))
+
+router.delete('/safety/toolbox-talks/:id', requireCapability('safety.approve') as never, requireRecordScope('toolbox_talks') as never,
+  handle(async (c) => removeTalk(c.tenantId, c.param('id'), c.userId)))
 
 export const safetyRouter = router
 

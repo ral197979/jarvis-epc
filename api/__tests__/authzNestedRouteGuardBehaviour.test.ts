@@ -169,6 +169,8 @@ beforeEach(() => {
       return { rows: [{ id: 'link-1' }], rowCount: 1 }
     }
     if (/FROM bim_elements/i.test(sql)) return { rows: [], rowCount: 0 }
+    // An item edit first locks its proposal, which must still be a draft.
+    if (/FROM proposals WHERE/i.test(sql)) return { rows: [{ id: params[0], status: 'draft' }], rowCount: 1 }
 
     return empty
   })

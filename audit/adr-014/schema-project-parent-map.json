@@ -1,15 +1,29 @@
 {
   "generatedFrom": "api/db/migrations/*.sql",
   "counts": {
-    "tables": 237,
-    "migrationFiles": 88,
-    "directProjectColumn": 72,
-    "fkPathToProject": 23,
-    "noProjectParent": 141,
+    "tables": 255,
+    "migrationFiles": 94,
+    "directProjectColumn": 83,
+    "fkPathToProject": 27,
+    "noProjectParent": 144,
     "projectRoot": 1,
-    "withTenantColumn": 225
+    "withTenantColumn": 243
   },
   "tables": [
+    {
+      "table": "accounting_currency_declarations",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 9,
+      "sources": [
+        "089_accounting_currency_declarations.sql"
+      ]
+    },
     {
       "table": "accounting_party_links",
       "idColumn": "id",
@@ -434,6 +448,54 @@
       ]
     },
     {
+      "table": "bid_leveling_items",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "columns": 7,
+      "sources": [
+        "091_procurement_chain.sql"
+      ]
+    },
+    {
+      "table": "bid_offers",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "bid_submission_id",
+            "table": "bid_submissions",
+            "column": null
+          },
+          {
+            "via": "bid_package_id",
+            "table": "bid_packages",
+            "column": "project_id"
+          }
+        ]
+      },
+      "columns": 7,
+      "sources": [
+        "091_procurement_chain.sql"
+      ]
+    },
+    {
       "table": "bid_packages",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -442,9 +504,10 @@
         "column": "project_id",
         "nullable": null
       },
-      "columns": 16,
+      "columns": 17,
       "sources": [
-        "059_subcontracts.sql"
+        "059_subcontracts.sql",
+        "091_procurement_chain.sql"
       ]
     },
     {
@@ -461,9 +524,10 @@
           }
         ]
       },
-      "columns": 10,
+      "columns": 11,
       "sources": [
-        "059_subcontracts.sql"
+        "059_subcontracts.sql",
+        "091_procurement_chain.sql"
       ]
     },
     {
@@ -644,6 +708,34 @@
       "columns": 12,
       "sources": [
         "023_chat_sessions.sql"
+      ]
+    },
+    {
+      "table": "claims",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 21,
+      "sources": [
+        "094_closeout_and_contract_admin.sql"
+      ]
+    },
+    {
+      "table": "closeout_items",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 12,
+      "sources": [
+        "094_closeout_and_contract_admin.sql"
       ]
     },
     {
@@ -898,6 +990,20 @@
       ]
     },
     {
+      "table": "delay_damage_terms",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 8,
+      "sources": [
+        "094_closeout_and_contract_admin.sql"
+      ]
+    },
+    {
       "table": "demo_tenants",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -1015,9 +1121,10 @@
         "column": "project_id",
         "nullable": null
       },
-      "columns": 16,
+      "columns": 17,
       "sources": [
-        "007_pm_modules.sql"
+        "007_pm_modules.sql",
+        "093_engineering_safety_commissioning.sql"
       ]
     },
     {
@@ -1333,6 +1440,39 @@
       ]
     },
     {
+      "table": "hazop_items",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "study_id",
+            "table": "hazop_studies",
+            "column": "project_id"
+          }
+        ]
+      },
+      "columns": 21,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
+      ]
+    },
+    {
+      "table": "hazop_studies",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 9,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
+      ]
+    },
+    {
       "table": "ifc_parse_jobs",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -1404,6 +1544,20 @@
       "columns": 17,
       "sources": [
         "004_integrations.sql"
+      ]
+    },
+    {
+      "table": "jhas",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 14,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
       ]
     },
     {
@@ -1923,6 +2077,20 @@
       ]
     },
     {
+      "table": "performance_guarantees",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 11,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
+      ]
+    },
+    {
       "table": "playbook_outcomes",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -2007,6 +2175,25 @@
       ]
     },
     {
+      "table": "po_milestones",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "FK_PATH",
+        "path": [
+          {
+            "via": "purchase_order_id",
+            "table": "purchase_orders",
+            "column": "project_id"
+          }
+        ]
+      },
+      "columns": 13,
+      "sources": [
+        "091_procurement_chain.sql"
+      ]
+    },
+    {
       "table": "policy_audit_log",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -2061,6 +2248,20 @@
       ]
     },
     {
+      "table": "project_securities",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 14,
+      "sources": [
+        "094_closeout_and_contract_admin.sql"
+      ]
+    },
+    {
       "table": "projects",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -2068,10 +2269,11 @@
         "strategy": "PROJECT_ROOT",
         "column": "id"
       },
-      "columns": 23,
+      "columns": 24,
       "sources": [
         "002_epc_core.sql",
-        "018_project_agent_mode.sql"
+        "018_project_agent_mode.sql",
+        "092_bid_lifecycle.sql"
       ]
     },
     {
@@ -2087,15 +2289,40 @@
       ]
     },
     {
+      "table": "proposal_log",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "columns": 13,
+      "sources": [
+        "092_bid_lifecycle.sql"
+      ]
+    },
+    {
+      "table": "proposal_offers",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "columns": 7,
+      "sources": [
+        "092_bid_lifecycle.sql"
+      ]
+    },
+    {
       "table": "proposals",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
       "projectParent": {
         "strategy": "NO_PROJECT_PARENT"
       },
-      "columns": 15,
+      "columns": 16,
       "sources": [
-        "062_proposals.sql"
+        "062_proposals.sql",
+        "092_bid_lifecycle.sql"
       ]
     },
     {
@@ -2136,9 +2363,10 @@
         "column": "project_id",
         "nullable": null
       },
-      "columns": 21,
+      "columns": 22,
       "sources": [
-        "002_epc_core.sql"
+        "002_epc_core.sql",
+        "091_procurement_chain.sql"
       ]
     },
     {
@@ -2958,6 +3186,20 @@
       ]
     },
     {
+      "table": "toolbox_talks",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 11,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
+      ]
+    },
+    {
       "table": "transmittal_counters",
       "idColumn": "tenant_id, project_id",
       "tenantColumn": "tenant_id",
@@ -3091,6 +3333,18 @@
       ]
     },
     {
+      "table": "vendor_prequalifications",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "NO_PROJECT_PARENT"
+      },
+      "columns": 12,
+      "sources": [
+        "091_procurement_chain.sql"
+      ]
+    },
+    {
       "table": "vendors",
       "idColumn": "id",
       "tenantColumn": "tenant_id",
@@ -3100,6 +3354,20 @@
       "columns": 20,
       "sources": [
         "002_epc_core.sql"
+      ]
+    },
+    {
+      "table": "warranties",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 12,
+      "sources": [
+        "094_closeout_and_contract_admin.sql"
       ]
     },
     {
@@ -3138,6 +3406,20 @@
       "columns": 20,
       "sources": [
         "002_epc_core.sql"
+      ]
+    },
+    {
+      "table": "work_permits",
+      "idColumn": "id",
+      "tenantColumn": "tenant_id",
+      "projectParent": {
+        "strategy": "DIRECT_COLUMN",
+        "column": "project_id",
+        "nullable": null
+      },
+      "columns": 19,
+      "sources": [
+        "093_engineering_safety_commissioning.sql"
       ]
     },
     {

@@ -229,10 +229,11 @@ describe('project-delivery read ratchet', () => {
     // API, not a reclassification; the two assertions above still hold that
     // every candidate is classified exactly once.
     const closed = PROJECT_DELIVERY_READS.length + MIXED_PAYLOAD_DELIVERY_READS.length
-    expect(closed + DEFERRED_DELIVERY_READS.length).toBe(229)
+    // EPC lifecycle: +11 new reads, every one guarded, none deferred.
+    expect(closed + DEFERRED_DELIVERY_READS.length).toBe(240)
     // 108 → 109 for the viewer route, then → 113 for the four TRIR reads. The
     // deferral count is unchanged throughout: nothing moved into deferral.
-    expect(closed).toBe(113)
+    expect(closed).toBe(124)
   })
 
   it('recognises a disposable unprotected delivery read', () => {
@@ -364,6 +365,6 @@ describe('delivery read coverage arithmetic', () => {
     // RECLASSIFIED_NOT_HIGH_SENSITIVITY_READS: it became a record-scoped
     // collection whose commercial columns are stripped per reader, so the
     // Owner-only guard this gate required no longer describes it. 127 → 126.
-    expect(HIGH_SENSITIVITY_READS.length).toBe(126)
+    expect(HIGH_SENSITIVITY_READS.length).toBe(130)
   })
 })

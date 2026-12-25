@@ -4,16 +4,20 @@
  * Rolls the project's subcontracts + approved subcontract invoices into a
  * commitment picture for Cost Intelligence:
  *   • total committed (subcontract contract values, excluding terminated)
+ *   • purchase orders from approval onward, reported beside the subcontracts:
+ *     Denver records no supplier invoices, so orders have no billed amount
  *   • billed-to-date (approved invoices) + net paid + retention held
  *   • remaining-to-bill, and a per-subcontract breakdown
  *
  * `analyzeCommitments` is a PURE function over fetched rows — testable, no LLM.
  */
 import { tenantQuery } from '../../db/pool'
+import { isCommittedPo } from '../epc/rules'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface SubcontractRow { id: string; sc_number?: number; title?: string; vendor_name?: string | null; status?: string; contract_value?: unknown; retention_pct?: unknown }
+export interface PurchaseOrderRow { id: string; status?: string; total_amount?: unknown }
 export interface ScInvoiceRow { subcontract_id: string; gross_amount?: unknown; net_amount?: unknown; status?: string }
 
 export interface CommitmentLine {
@@ -26,6 +30,7 @@ export interface CommitmentRollup {
   totals: {
     subcontracts: number; activeSubcontracts: number
     committed: number; billed: number; paidNet: number; retentionHeld: number; remainingToBill: number; pctBilled: number
+    purchaseOrders: number; committedPos: number; totalCommitted: number
   }
   lines: CommitmentLine[]
 }
@@ -41,7 +46,7 @@ const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 // ─── Pure analysis ────────────────────────────────────────────────────────────
 
-export function analyzeCommitments(subcontracts: SubcontractRow[], invoices: ScInvoiceRow[]): CommitmentRollup {
+export function analyzeCommitments(subcontracts: SubcontractRow[], invoices: ScInvoiceRow[], orders: PurchaseOrderRow[] = []): CommitmentRollup {
   // Approved billing per subcontract.
   const billedBySc = new Map<string, { gross: number; net: number }>()
   for (const inv of invoices) {
@@ -73,14 +78,20 @@ export function analyzeCommitments(subcontracts: SubcontractRow[], invoices: ScI
   const remainingToBill = r2(committed - billed)
   const pctBilled = committed > 0 ? r2((billed / committed) * 100) : 0
 
-  const headline = subcontracts.length === 0
+  const liveOrders = orders.filter(o => isCommittedPo(o.status))
+  const committedPos = r2(liveOrders.reduce((s, o) => s + num(o.total_amount), 0))
+
+  const subHeadline = subcontracts.length === 0
     ? 'No subcontracts committed on this project.'
     : `${money(committed)} committed across ${live.length} active subcontract${live.length === 1 ? '' : 's'}; ${money(billed)} billed (${pctBilled}%), ${money(retentionHeld)} retention held.`
+  const headline = liveOrders.length === 0 ? subHeadline
+    : `${subHeadline} ${money(committedPos)} on ${liveOrders.length} purchase order${liveOrders.length === 1 ? '' : 's'}.`
 
   return {
     generatedAt: new Date().toISOString(),
     headline,
-    totals: { subcontracts: subcontracts.length, activeSubcontracts: live.length, committed, billed, paidNet, retentionHeld, remainingToBill, pctBilled },
+    totals: { subcontracts: subcontracts.length, activeSubcontracts: live.length, committed, billed, paidNet, retentionHeld, remainingToBill, pctBilled,
+      purchaseOrders: liveOrders.length, committedPos, totalCommitted: r2(committed + committedPos) },
     lines: lines.slice(0, 50),
   }
 }
@@ -97,12 +108,14 @@ export async function buildCommitmentRollup(tenantId: string, projectId: string)
        LEFT JOIN vendors v ON v.id = s.vendor_id AND v.tenant_id = s.tenant_id
       WHERE s.tenant_id=$1 AND s.project_id=$2 LIMIT 2000`, [tenantId, projectId])
   const subRows = subs.rows as SubcontractRow[]
-  if (subRows.length === 0) return analyzeCommitments([], [])
+  const orders = (await tenantQuery(tenantId,
+    `SELECT id, status, total_amount FROM purchase_orders WHERE tenant_id=$1 AND project_id=$2 LIMIT 5000`, [tenantId, projectId])).rows as PurchaseOrderRow[]
+  if (subRows.length === 0) return analyzeCommitments([], [], orders)
 
   const ids = subRows.map(s => s.id)
   const inv = await tenantQuery(tenantId,
     `SELECT subcontract_id, gross_amount, net_amount, status
        FROM subcontract_invoices WHERE tenant_id=$1 AND subcontract_id = ANY($2) LIMIT 10000`, [tenantId, ids])
 
-  return analyzeCommitments(subRows, inv.rows as ScInvoiceRow[])
+  return analyzeCommitments(subRows, inv.rows as ScInvoiceRow[], orders)
 }
