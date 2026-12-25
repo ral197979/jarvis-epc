@@ -2,12 +2,12 @@
  * Denver Engineering — Change Order Service (v10.7.0)
  * ─────────────────────────────────────────────────────
  * Change orders track scope/cost/time deviations from the original contract.
- * Approved COs update the project's EVM baseline BAC via cost_impact.
+ * An approved CO raises the revised budget, which readers work out from the
+ * status here. It is agreed money, not spent money, so it is never an actual cost.
  *
  * Workflow: draft → submitted → approved | rejected → (void)
  */
-import { tenantQuery } from '../../db/pool'
-import { slog } from '../../../src/modules/observability/index'
+import { tenantQuery, tenantTransaction } from '../../db/pool'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -66,6 +66,17 @@ export interface ListChangeOrdersFilter {
   offset?:     number
 }
 
+// ─── Numbering ────────────────────────────────────────────────────────────────
+
+/**
+ * `co_number` is VARCHAR (migration 007): 058's INTEGER version never applied,
+ * and rows saved by the old budget page hold labels such as 'PCO-012'. The
+ * number is the digits at the end, here and in the INSERT below.
+ */
+export function coNumberOf(stored: unknown): number {
+  return Number(/[0-9]{1,9}$/.exec(String(stored))?.[0] ?? 0)
+}
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export async function createChangeOrder(
@@ -73,28 +84,32 @@ export async function createChangeOrder(
   input: CreateChangeOrderInput,
 ): Promise<ChangeOrder> {
   // Auto-assign next co_number per project (serialized by advisory lock)
-  const res = await tenantQuery(tenantId,
-    `INSERT INTO change_orders
-       (tenant_id, project_id, co_number, title, description, type,
-        cost_impact, schedule_impact_days, reason, rfi_id, created_by)
-     VALUES (
-       $1, $2,
-       COALESCE((SELECT MAX(co_number) FROM change_orders WHERE tenant_id=$1 AND project_id=$2), 0) + 1,
-       $3, $4, $5, $6, $7, $8, $9, $10
-     )
-     RETURNING *`,
-    [
-      tenantId, input.projectId, input.title,
-      input.description ?? null,
-      input.type ?? 'scope',
-      input.costImpact ?? 0,
-      input.scheduleImpactDays ?? 0,
-      input.reason ?? null,
-      input.rfiId ?? null,
-      input.createdBy ?? null,
-    ],
-  )
-  return _map(res.rows[0])
+  return tenantTransaction(tenantId, async client => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`change_orders:${input.projectId}`])
+    const res = await client.query(
+      `INSERT INTO change_orders
+         (tenant_id, project_id, co_number, title, description, type,
+          cost_impact, schedule_impact_days, reason, rfi_id, created_by)
+       VALUES (
+         $1, $2,
+         COALESCE((SELECT MAX(substring(co_number::text FROM '[0-9]{1,9}$')::int)
+                   FROM change_orders WHERE tenant_id=$1 AND project_id=$2), 0) + 1,
+         $3, $4, $5, $6, $7, $8, $9, $10
+       )
+       RETURNING *`,
+      [
+        tenantId, input.projectId, input.title,
+        input.description ?? null,
+        input.type ?? 'scope',
+        input.costImpact ?? 0,
+        input.scheduleImpactDays ?? 0,
+        input.reason ?? null,
+        input.rfiId ?? null,
+        input.createdBy ?? null,
+      ],
+    )
+    return _map(res.rows[0])
+  })
 }
 
 // ─── Read ─────────────────────────────────────────────────────────────────────
@@ -210,15 +225,7 @@ export async function approveChangeOrder(
      RETURNING *`,
     [id, tenantId, userId, reviewNotes ?? null],
   )
-  if (!res.rows[0]) return null
-  const co = _map(res.rows[0])
-
-  // Update EVM baseline BAC if there is a cost impact
-  if (co.costImpact !== 0) {
-    await _applyEvmBacAdjustment(tenantId, co.projectId, co.id, co.costImpact)
-  }
-
-  return co
+  return res.rows[0] ? _map(res.rows[0]) : null
 }
 
 export async function rejectChangeOrder(
@@ -343,50 +350,6 @@ export async function getChangeOrderSummary(
   }
 }
 
-// ─── EVM BAC adjustment ───────────────────────────────────────────────────────
-
-async function _applyEvmBacAdjustment(
-  tenantId: string,
-  projectId: string,
-  changeOrderId: string,
-  costImpact: number,
-): Promise<void> {
-  // AUDIT-P0-04: this used to INSERT into evm_actuals with four columns
-  // (baseline_id, wbs_code, period_start, period_end, actual_cost) that don't
-  // exist on the real table (api/db/migrations/053_evm.sql:76-87 defines
-  // wbs_entry_id, period_date, amount) — the insert threw on every approved
-  // change order with a nonzero cost impact. Fixed to use the real columns.
-  //
-  // evm_actuals.amount has CHECK (amount >= 0) — it models ACWP (actual cost
-  // incurred), not a signed BAC delta. A cost-increase CO (costImpact > 0)
-  // maps cleanly onto that as a project-level actual with no specific WBS
-  // entry (wbs_entry_id left NULL — schema allows it, ON DELETE SET NULL).
-  // A credit CO (costImpact < 0) has no clean home in evm_actuals as-is; a
-  // negative "actual cost" would violate the CHECK constraint and misrepresent
-  // the data. Recording BAC credits (and BAC adjustments in general, properly,
-  // instead of as a synthetic "actual") is a product/schema decision beyond
-  // this fix's scope — skipped with a log line rather than silently
-  // corrupting data or crashing the approval.
-  if (costImpact <= 0) {
-    slog('WARN', 'changeOrders', '[evm-bac-adjustment] skipped — evm_actuals cannot represent a non-positive cost impact', {
-      tenantId, projectId, changeOrderId, costImpact,
-    })
-    return
-  }
-
-  await tenantQuery(tenantId,
-    `INSERT INTO evm_actuals
-       (tenant_id, project_id, period_date, amount, description)
-     VALUES ($1,$2,$3,$4,$5)`,
-    [
-      tenantId, projectId,
-      new Date().toISOString().slice(0, 10),
-      costImpact,
-      `Change order adjustment (CO ID: ${changeOrderId})`,
-    ],
-  )
-}
-
 // ─── Mappers ──────────────────────────────────────────────────────────────────
 
 function _map(r: Record<string, unknown>): ChangeOrder {
@@ -394,7 +357,7 @@ function _map(r: Record<string, unknown>): ChangeOrder {
     id:                   r['id'] as string,
     tenantId:             r['tenant_id'] as string,
     projectId:            r['project_id'] as string,
-    coNumber:             Number(r['co_number']),
+    coNumber:             coNumberOf(r['co_number']),
     title:                r['title'] as string,
     description:          (r['description'] as string) ?? null,
     type:                 r['type'] as CoType,

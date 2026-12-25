@@ -6,6 +6,7 @@
  */
 import { tenantQuery } from '../../db/pool'
 import { COMMITTED_PO_STATUSES } from '../epc/rules'
+import { coNumberOf } from '../changeOrders/changeOrderService'
 
 export interface MonthlyTrend {
   month:  string   // YYYY-MM
@@ -208,13 +209,13 @@ export async function getCostControlSnapshot(
     FROM   change_orders
     WHERE  tenant_id  = $1
       AND  project_id = $2
-    ORDER  BY co_number DESC
+    ORDER  BY created_at DESC
     LIMIT  10
   `, [tenantId, projectId])
 
   const recentCOs: ChangeOrderSummary[] = coListResult.rows.map(r => ({
     id:          r.id,
-    coNumber:    Number(r.co_number),
+    coNumber:    coNumberOf(r.co_number),
     title:       r.title,
     costImpact:  Number(r.cost_impact ?? 0),
     status:      r.status,

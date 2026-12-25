@@ -203,21 +203,23 @@ export async function scanAndGenerate(tenantId: string): Promise<number> {
   let inserted = 0
 
   // ── 1. Budget alerts: ACWP vs revised budget per project ─────────────────
+  // Each total is summed on its own. Joined together, every cost was counted
+  // once per change order, and a project at 10% was reported as overspent.
   try {
     const budgetRes = await tenantQuery(tenantId, `
       SELECT
         p.id          AS project_id,
         p.name        AS project_name,
         b.bac         AS original_bac,
-        COALESCE(SUM(co.cost_impact) FILTER (WHERE co.status='approved'), 0) AS approved_co,
-        COALESCE(SUM(a.amount), 0)  AS acwp
+        (SELECT COALESCE(SUM(co.cost_impact), 0) FROM change_orders co
+          WHERE co.project_id = p.id AND co.tenant_id = p.tenant_id AND co.status='approved') AS approved_co,
+        (SELECT COALESCE(SUM(a.amount), 0) FROM evm_actuals a
+          WHERE a.project_id = p.id AND a.tenant_id = p.tenant_id)                            AS acwp
       FROM projects p
-      LEFT JOIN evm_baselines b   ON b.project_id = p.id AND b.tenant_id = p.tenant_id AND b.is_active=true
-      LEFT JOIN change_orders co  ON co.project_id = p.id AND co.tenant_id = p.tenant_id
-      LEFT JOIN evm_actuals a     ON a.project_id = p.id AND a.tenant_id = p.tenant_id
+      JOIN LATERAL (SELECT bac FROM evm_baselines
+                     WHERE project_id = p.id AND tenant_id = p.tenant_id AND is_active=true
+                     ORDER BY created_at DESC LIMIT 1) b ON true
       WHERE p.tenant_id = $1
-      GROUP BY p.id, p.name, b.bac
-      HAVING b.bac IS NOT NULL
     `, [tenantId])
 
     for (const row of budgetRes.rows as Record<string, unknown>[]) {
